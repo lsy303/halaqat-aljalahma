@@ -423,6 +423,17 @@ body.pdfmode .phead + section.card > .sec-h:first-child{display:none!important}
 @media print{.suhub-dev{display:none!important}}
 textarea.autogrow{overflow:hidden;resize:none;min-height:42px;line-height:1.6}
 .sur{position:relative;min-width:0}
+.rec-row.rng{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+.wa-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:#E8F7EE;color:#128C4A;border-color:#BfE5CD}
+.wa-btn:hover{background:#D6F0E0}
+.rc-chips{display:flex;flex-wrap:wrap;gap:8px}
+.rc-chips .btn{display:inline-flex;align-items:center;gap:6px}
+.rc-tbl td:first-child{width:34%;font-weight:600;color:var(--muted)}
+.rc-paid{display:inline-block;background:#E3F4EA;color:#23885F;border-radius:99px;padding:2px 12px;font-weight:700;font-size:13px}
+.rc-note{margin:4px 0 0;font-size:14px;line-height:1.9}
+.co-grand .cg-all{background:var(--navy);color:var(--navy-ink);border-radius:10px}
+.co-grand .cg-all span{color:var(--navy-ink);opacity:.85}
+.rec-rng-lbl{align-self:center;font-size:13px;color:var(--muted);font-weight:600}
 .sur .inp{width:100%;padding-inline-end:40px}
 .sur-x{position:absolute;inset-inline-end:6px;top:50%;transform:translateY(-50%);width:30px;height:30px;border:0;border-radius:8px;background:var(--sunk);color:var(--muted);font-size:14px;cursor:pointer;display:grid;place-items:center}
 .sur-x:hover{color:var(--bad);background:var(--bad-soft)}
@@ -529,6 +540,13 @@ body.pdfmode .rep-tbl,body.pdfmode .co-aw{min-width:0}
 .gcard{position:relative;overflow:hidden;background:#123A4C;color:#FFF7E8;border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:10px;border:0}
 .gcard::after{content:"";position:absolute;inset:auto -10% -40px -10%;height:70px;background:#F3D9A4;opacity:.16;border-radius:50% 50% 0 0}
 .gcard .gc-top{display:flex;align-items:center;justify-content:space-between;gap:8px;position:relative;z-index:1}
+.gt-comps{display:flex;flex-wrap:wrap;gap:8px}
+.gt-comps button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:8px 12px;font:inherit;font-weight:700;font-size:14px;color:var(--ink);cursor:pointer;text-align:start}
+.gt-comps button small{font-weight:400;font-size:12px;color:var(--muted)}
+.gt-comps button.on{background:var(--navy);border-color:var(--navy);color:var(--navy-ink)}
+.gt-comps button.on small{color:var(--navy-ink);opacity:.8}
+.gcard .gc-item{position:relative;z-index:1;display:flex;flex-direction:column;gap:8px;border-top:1px solid rgba(255,247,232,.18);padding-top:12px}
+.gcard h3{margin:0;font-size:17px;font-weight:700;color:#FFF7E8;line-height:1.4}
 .gcard h2{margin:0;font-family:"Lalezar",var(--title);font-weight:400;font-size:26px;line-height:1.2;color:#F6B93B}
 .gcard .gc-sub{font-size:13px;color:#F3D9A4;margin:0}
 .gcard .gc-stars{display:inline-flex;align-items:center;gap:4px;font-weight:700;color:#F6B93B;font-size:15px;white-space:nowrap}
@@ -738,7 +756,7 @@ const LOGO = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="289 14 239 496"><
 const Q = {"n":["الفاتحة","البقرة","آل عمران","النساء","المائدة","الأنعام","الأعراف","الأنفال","التوبة","يونس","هود","يوسف","الرعد","إبراهيم","الحجر","النحل","الإسراء","الكهف","مريم","طه","الأنبياء","الحج","المؤمنون","النور","الفرقان","الشعراء","النمل","القصص","العنكبوت","الروم","لقمان","السجدة","الأحزاب","سبإ","فاطر","يس","الصافات","ص","الزمر","غافر","فصلت","الشورى","الزخرف","الدخان","الجاثية","الأحقاف","محمد","الفتح","الحجرات","ق","الذاريات","الطور","النجم","القمر","الرحمن","الواقعة","الحديد","المجادلة","الحشر","الممتحنة","الصف","الجمعة","المنافقون","التغابن","الطلاق","التحريم","الملك","القلم","الحاقة","المعارج","نوح","الجن","المزمل","المدثر","القيامة","الإنسان","المرسلات","النبإ","النازعات","عبس","التكوير","الانفطار","المطففين","الانشقاق","البروج","الطارق","الأعلى","الغاشية","الفجر","البلد","الشمس","الليل","الضحى","الشرح","التين","العلق","القدر","البينة","الزلزلة","العاديات","القارعة","التكاثر","العصر","الهمزة","الفيل","قريش","الماعون","الكوثر","الكافرون","النصر","المسد","الإخلاص","الفلق","الناس"],"c":[7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6],"p":[0,1,8,13,24,32,37,45,56,65,69,77,84,91,96,101,109,113,120,127,134,142,149,153,161,171,177,184,189,194,198,204,210,218,223,227,232,238,241,245,253,256,260,264,267,272,277,282,289,290,294,303,309,316,323,331,339,346,355,364,371,377,385,394,402,409,415,426,434,442,447,451,459,467,474,480,488,494,500,505,508,513,517,520,527,531,538,545,553,559,568,573,580,585,588,595,599,607,615,621,628,634,641,648,656,664,669,672,675,679,683,687,693,701,706,711,715,720,727,734,740,746,752,759,765,773,778,783,790,798,808,817,825,834,842,849,858,863,871,880,884,891,900,908,914,921,927,932,936,941,947,955,966,977,985,992,998,1006,1012,1022,1028,1036,1042,1050,1059,1075,1085,1092,1098,1104,1110,1114,1118,1125,1133,1142,1150,1161,1169,1177,1186,1194,1201,1206,1213,1222,1230,1236,1242,1249,1256,1262,1267,1272,1276,1283,1290,1297,1304,1308,1315,1322,1329,1335,1342,1347,1353,1358,1365,1371,1379,1385,1390,1398,1407,1418,1426,1435,1443,1453,1462,1471,1479,1486,1493,1502,1511,1519,1527,1536,1545,1555,1562,1571,1582,1591,1601,1611,1619,1627,1634,1640,1649,1660,1666,1675,1683,1692,1700,1708,1713,1721,1726,1736,1742,1750,1756,1761,1769,1775,1784,1793,1803,1818,1834,1854,1873,1893,1908,1916,1928,1936,1944,1956,1966,1974,1981,1989,1995,2004,2012,2020,2030,2037,2047,2057,2068,2079,2088,2096,2105,2116,2126,2134,2145,2156,2161,2168,2175,2186,2194,2202,2215,2224,2238,2251,2262,2276,2289,2302,2315,2327,2346,2361,2386,2400,2413,2425,2436,2447,2462,2474,2484,2494,2508,2519,2528,2541,2556,2565,2574,2585,2596,2601,2611,2619,2626,2634,2642,2651,2660,2668,2674,2691,2701,2716,2733,2748,2763,2778,2792,2802,2812,2819,2823,2828,2835,2845,2850,2853,2858,2867,2876,2888,2899,2911,2923,2933,2952,2972,2993,3016,3044,3069,3092,3116,3139,3160,3173,3182,3195,3204,3215,3223,3236,3248,3258,3266,3274,3281,3288,3296,3303,3312,3323,3330,3337,3347,3355,3364,3371,3379,3386,3393,3404,3415,3425,3434,3442,3451,3460,3470,3481,3489,3498,3504,3515,3524,3534,3540,3549,3556,3564,3569,3577,3584,3588,3596,3607,3614,3621,3629,3638,3646,3655,3664,3672,3679,3691,3699,3705,3718,3733,3746,3760,3776,3789,3813,3840,3865,3891,3915,3942,3971,3987,3997,4013,4032,4054,4064,4069,4080,4090,4099,4106,4115,4126,4133,4141,4150,4159,4167,4174,4183,4192,4200,4211,4219,4230,4239,4248,4257,4265,4273,4283,4288,4295,4304,4317,4324,4336,4348,4359,4373,4386,4399,4415,4433,4454,4474,4487,4496,4506,4516,4525,4531,4539,4546,4557,4565,4575,4584,4593,4599,4607,4612,4617,4624,4631,4646,4666,4682,4706,4727,4750,4767,4785,4811,4829,4853,4874,4896,4918,4942,4969,4996,5030,5056,5079,5087,5094,5100,5105,5111,5116,5126,5130,5136,5143,5151,5156,5162,5169,5178,5186,5193,5200,5209,5218,5223,5230,5237,5242,5254,5268,5287,5314,5332,5358,5386,5415,5430,5448,5461,5476,5495,5513,5543,5571,5597,5617,5642,5673,5703,5728,5759,5801,5830,5855,5883,5910,5932,5964,5994,6017,6044,6073,6099,6126,6138,6156,6177,6194,6208,6222,6237]};
 const SEED_NAMES = ["تميم بن علي الرميحي","علي بن حمد الرميحي","محمد بن حمد الرميحي","عبدالله بن فيصل الفضالة","خميس بن محمد الرميحي","حمد بن علي الرميحي","إبراهيم بن ثامر الرميحي","ناصر بن يوسف النجار","علي بن فيصل المنصوري","أحمد بن علي الرميحي","حمد بن أحمد الرميحي","عبدالعزيز بن راشد هرمس"];
 const KEY = "halaqat-jalahma";
-const BUILD = "1795368669";
+const BUILD = "1796035325";
 const MAX_PRIZES = 3;
 
 /* ---------- Quran pages (Madinah mushaf, 604 pages) ---------- */
@@ -755,7 +773,17 @@ function rangeOf(e){
   return {f,t,n};
 }
 function entries(e){ return Array.isArray(e) ? e.filter(x=>x&&x.s) : (e&&e.s ? [e] : []); }
+function pagesIds(a, b){
+  let sum = 0;
+  for(let p=pageOf(a); p<=pageOf(b); p++){
+    const st=P[p], en=P[p+1]-1;
+    sum += (Math.min(b,en)-Math.max(a,st)+1)/(en-st+1);
+  }
+  return sum;
+}
+const surSpan = e => { const a = Math.min(e.s, e.s2), b = Math.max(e.s, e.s2); return [a, b]; };
 function pages1(e){
+  if(e && e.s && e.s2){ const [a, b] = surSpan(e); return pagesIds(FIRST[a-1], FIRST[b-1]+Q.c[b-1]-1); }
   const r = rangeOf(e); if(!r) return 0;
   const a = FIRST[e.s-1]+r.f-1, b = FIRST[e.s-1]+r.t-1;
   let sum = 0;
@@ -774,6 +802,7 @@ function fmtPages(v){
   return "\u2066" + ((w? String(w):"") + g || "0") + "\u2069";
 }
 function recText1(e){
+  if(e && e.s && e.s2){ const [a, b] = surSpan(e); return a===b ? `سورة ${Q.n[a-1]} كاملة` : `من سورة ${Q.n[e.s-1]} إلى سورة ${Q.n[e.s2-1]} (${b-a+1} سورة)`; }
   const r = rangeOf(e); if(!r) return "";
   const name = Q.n[e.s-1];
   return e.full || (r.f===1 && r.t===r.n) ? `سورة ${name} كاملة` : `${name} ${r.f}–${r.t}`;
@@ -963,6 +992,7 @@ function migrate(){
     S.migr1 = true; ch = true;
   }
   if(!S.migr2){ migrateCycles(); S.migr2 = true; ch = true; }
+  if(!S.game || !Array.isArray(S.game.list)){ S.game = gMigrated(S.game); ch = true; }
   return ch;
 }
 let photosLoaded = false, unsubPhotos = null;
@@ -1261,6 +1291,46 @@ function stuAwardCard(sid, mk, pr){
     <div class="kv" style="border-bottom:0;padding-top:10px"><b>المجموع</b><b class="num" style="color:var(--copper-deep);font-size:16px">${fmtBD(t)}</b></div>
   </section>`;
 }
+
+/* ---------- fees: receipts and WhatsApp reminders ---------- */
+const FEE_AMT = 20;
+function feeInfo(v){ return v && typeof v === "object" ? v : (v ? {} : null); }
+function feeDue(sid){ const cur = monthKey(TODAY), f = S.fees[sid]||{}; return academicMonths().filter(k=>k<=cur && k>=monthKey(START()) && !f[k]); }
+function waNum(p){ const v = normPhone(p); if(/^\d{8}$/.test(v)) return "973"+v; return /^\d{9,15}$/.test(v) ? v.replace(/^00/,"") : ""; }
+function feeWaText(s){
+  const due = feeDue(s.id), n = due.length;
+  const list = due.map(k=>`${monthName(k)} (${dShort(cycRange(k).first)} – ${dShort(cycRange(k).last)})`).join("، ");
+  return `السلام عليكم ورحمة الله وبركاته\nولي أمر الطالب ${s.name} المحترم\n\nنذكّركم برسوم حلقات جامع يوسف بن شاهين الجلاهمة المستحقة:\n${list}\nالمبلغ المطلوب: ${FEE_AMT*n} دينارًا بحرينيًا${n>1?` (${FEE_AMT} دينارًا عن كل شهر)`:""}.` + (S.info.iban ? `\n\nيمكن التحويل إلى الحساب:\n${S.info.iban}` : "") + `\n\nإذا سدّدتم الرسوم فنرجو تجاهل هذه الرسالة.\nجزاكم الله خيرًا.`;
+}
+function feeWaLink(s){ if(!s) return ""; const n = waNum(s.phone); return n ? `https://wa.me/${n}?text=${encodeURIComponent(feeWaText(s))}` : ""; }
+const WA_IC = `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg>`;
+function feeReceipts(s){
+  const f = S.fees[s.id]||{}, ks = academicMonths().filter(k=>f[k]);
+  if(!ks.length) return "";
+  return `<section class="card rc-list" style="display:flex;flex-direction:column;gap:8px"><div class="sec-h" style="margin:0"><h2>إيصالات الرسوم</h2><small>للطباعة أو المشاركة</small></div>
+    <div class="rc-chips">${ks.map(k=>{ const v = feeInfo(f[k]); return `<button class="btn sm" data-act="receipt" data-sid="${s.id}" data-m="${k}">${I.check.replace('<svg','<svg width="14" height="14"')} ${monthName(k)}${v.d?` <small class="muted num">${dShort(v.d)}</small>`:""}</button>`; }).join("")}</div></section>`;
+}
+function renderReceipt(){
+  const s = stu(ui.sid), k = ui.rcM, f = S.fees[s.id]||{}, v = feeInfo(f[k]);
+  const head = mast({title:esc(s.name), sub:`<span>إيصال استلام الرسوم</span>`, back:true});
+  const bar = `<div class="row no-print" style="justify-content:space-between"><button class="btn ghost" data-act="rc-back">${I.back.replace('<svg','<svg width="16" height="16"')} صفحة الطالب</button>${v?`<button class="btn pri" data-act="print">طباعة / مشاركة PDF</button>`:""}</div>`;
+  if(!v) return head + `<main class="wrap">${bar}<div class="card"><p class="muted" style="margin:0">لم تُسجَّل رسوم هذا الشهر بعد.</p></div></main>`;
+  const c = cycRange(k), no = v.n ? String(v.n).padStart(4,"0") : "—";
+  return head + `<main class="wrap">${bar}
+    <div class="sr-doc rc-doc">
+      ${printHead(`إيصال استلام رسوم الطالب ${esc(s.name)}`, `رقم الإيصال ${no}`, true)}
+      <div class="sr-info"><div><span>رقم الإيصال</span><b class="num">${no}</b></div><div><span>تاريخ الاستلام</span><b class="num">${v.d ? dShort(v.d) : "—"}</b></div><div><span>المبلغ</span><b class="num">${FEE_AMT} د.ب</b></div></div>
+      <table class="sr-tbl rc-tbl"><tbody>
+        <tr><td>اسم الطالب</td><td>${esc(s.name)}</td></tr>
+        ${s.iqra?`<tr><td>رقم اقراء</td><td class="num">${esc(s.iqra)}</td></tr>`:""}
+        <tr><td>الرسوم عن</td><td>${monthName(k)}<br><small class="num">${dShort(c.first)} – ${dShort(c.last)}</small></td></tr>
+        <tr><td>المبلغ المستلم</td><td><b class="num">${FEE_AMT}</b> دينارًا بحرينيًا (عشرون دينارًا)</td></tr>
+        <tr><td>الحالة</td><td><span class="rc-paid">مدفوعة</span></td></tr>
+      </tbody></table>
+      <p class="rc-note">استلمت إدارة حلقات جامع يوسف بن شاهين الجلاهمة من ولي أمر الطالب ${esc(s.name)} مبلغ ${FEE_AMT} دينارًا بحرينيًا، رسوم ${monthName(k)}. جزاكم الله خيرًا على حرصكم ومتابعتكم.</p>
+    </div>
+  </main>`;
+}
 function renderSReport(){
   const s = stu(ui.sid);
   const months = [...new Set([...Object.keys(S.days).filter(d=>d<=TODAY && inProg(d)).map(monthKey), monthKey(activeDay())])].sort();
@@ -1364,6 +1434,8 @@ function renderStudent(){
     ${profile}
     ${knCard}
     ${feeCard}
+    ${teacher && feeDue(s.id).length ? `<button class="btn wa-btn" data-act="wa-fee" data-sid="${s.id}">${WA_IC} تذكير ولي الأمر بالرسوم عبر واتساب</button>` : ""}
+    ${feeReceipts(s)}
     ${hw}
     ${gameCard(s)}
     ${termCard}
@@ -1383,15 +1455,16 @@ function recFields(sid,k,e,day){
   const list = entries(e).slice(), key = sid+"|"+day+"|"+k, extra = ui.slots[key]||0;
   for(let i=0; i<extra || !list.length; i++) list.push({});
   const rows = list.map((x,i)=>{
-    const n = x.s?Q.c[x.s-1]:"", pg = pages1(x), id = `${sid}-${day}-${i}`;
+    const n = x.s?Q.c[x.s-1]:"", pg = pages1(x), id = `${sid}-${day}-${i}`, rng = !!(x.rng || x.s2);
     const da = `data-sid="${sid}" data-day="${day}" data-k="${k}" data-i="${i}"`;
     return `<div class="rec-item">
-      <div class="rec-row">
-        <div class="sur"><input class="inp sur-in" type="text" enterkeyhint="search" autocomplete="off" id="${k}q-${id}" placeholder="اسم السورة أو رقمها" value="${x.s?Q.n[x.s-1]:""}" aria-label="السورة">${x.s?`<button type="button" class="sur-x" data-act="sur-clear" aria-label="مسح السورة">✕</button>`:""}<select id="${k}s-${id}" ${da} data-f="s" hidden aria-hidden="true" tabindex="-1">${surahOptions(x.s)}</select><div class="sur-list" hidden></div></div>
+      <div class="rec-row${rng?" rng":""}">
+        <div class="sur"><input class="inp sur-in" type="text" enterkeyhint="search" autocomplete="off" id="${k}q-${id}" placeholder="${rng?"السورة الأولى":"اسم السورة أو رقمها"}" value="${x.s?Q.n[x.s-1]:""}" aria-label="السورة">${x.s?`<button type="button" class="sur-x" data-act="sur-clear" aria-label="مسح السورة">✕</button>`:""}<select id="${k}s-${id}" ${da} data-f="s" hidden aria-hidden="true" tabindex="-1">${surahOptions(x.s)}</select><div class="sur-list" hidden></div></div>
+        ${rng?`<span class="rec-rng-lbl">إلى</span><div class="sur"><input class="inp sur-in" type="text" enterkeyhint="search" autocomplete="off" id="${k}q2-${id}" placeholder="السورة الأخيرة" value="${x.s2?Q.n[x.s2-1]:""}" aria-label="إلى سورة">${x.s2?`<button type="button" class="sur-x" data-act="sur-clear" aria-label="مسح السورة الأخيرة">✕</button>`:""}<select id="${k}s2-${id}" ${da} data-f="s2" hidden aria-hidden="true" tabindex="-1">${surahOptions(x.s2)}</select><div class="sur-list" hidden></div></div>`:`
         <input class="inp num" type="number" inputmode="numeric" min="1" max="${n}" id="${k}f-${id}" placeholder="من" value="${x.full?"":esc(x.f??"")}" ${da} data-f="f" ${x.full||!x.s?"disabled":""} aria-label="من آية">
-        <input class="inp num" type="number" inputmode="numeric" min="1" max="${n}" id="${k}t-${id}" placeholder="إلى" value="${x.full?"":esc(x.t??"")}" ${da} data-f="t" ${x.full||!x.s?"disabled":""} aria-label="إلى آية">
+        <input class="inp num" type="number" inputmode="numeric" min="1" max="${n}" id="${k}t-${id}" placeholder="إلى" value="${x.full?"":esc(x.t??"")}" ${da} data-f="t" ${x.full||!x.s?"disabled":""} aria-label="إلى آية">`}
       </div>
-      <div class="row" style="justify-content:space-between"><label class="chk"><input type="checkbox" id="${k}c-${id}" ${da} data-f="full" ${x.full?"checked":""} ${!x.s?"disabled":""}> السورة كاملة${n?` (${n} آية)`:""}</label>
+      <div class="row" style="justify-content:space-between"><span class="row" style="gap:12px">${rng?"":`<label class="chk"><input type="checkbox" id="${k}c-${id}" ${da} data-f="full" ${x.full?"checked":""} ${!x.s?"disabled":""}> السورة كاملة${n?` (${n} آية)`:""}</label>`}<label class="chk"><input type="checkbox" id="${k}r-${id}" ${da} data-f="rng" ${rng?"checked":""} ${!x.s?"disabled":""}> من سورة إلى سورة</label></span>
       <span class="row" style="gap:8px"><span class="calc num">${pg?`= <b class="pg">${fmtPages(pg)} وجه</b>`:""}</span>${i>0?`<button type="button" class="x" data-act="rec-del" ${da} aria-label="حذف السورة">✕</button>`:""}</span></div>
     </div>`;
   }).join("");
@@ -1480,18 +1553,20 @@ function tabKnights(){
   const st = S.students.map(s=>({s,...stuStats(s.id,ui.knMonth)}));
   const topH = st.slice().sort((a,b)=>b.h-a.h).slice(0,3).map(x=>`${esc(x.s.name.split(" ")[0])} (${fmtPages(x.h)})`).join("، ");
   const topI = st.slice().sort((a,b)=>(b.att/(b.tot||1))-(a.att/(a.tot||1))||b.att-a.att).slice(0,3).map(x=>`${esc(x.s.name.split(" ")[0])} (${x.att}/${x.tot})`).join("، ");
+  const topE = S.students.map(s=>({s, ...ethStats(s.id, ui.knMonth)})).filter(x=>x.max).sort((a,b)=>b.pts-a.pts||(b.pts/b.max)-(a.pts/a.max)).slice(0,3).map(x=>`${esc(x.s.name.split(" ")[0])} (${x.pts}/${x.max})`).join("، ");
   return `<div class="card" style="display:flex;flex-direction:column;gap:14px">
     <div class="row" style="justify-content:space-between"><div class="sec-h" style="margin:0"><h2>فرسان الشهر</h2></div><div class="seg">${months.map(m=>`<button class="${m===ui.knMonth?"on":""}" data-act="knm" data-k="${m}">${monthName(m)}</button>`).join("")}</div></div>
-    <div class="demo">للمساعدة فقط: الأعلى حفظاً ${topH||"—"}. الأعلى حضوراً ${topI||"—"}.</div>
-    ${grp("h","فارس الحفظ")}${grp("i","فارس الانضباط")}
-    <div class="fld"><label>فارس الأخلاق</label><div class="muted" style="font-size:13px">${(k.e||[]).map(id=>esc((stu(id)||{}).name||"")).join("، ") || "يختاره المنسق من قسم المنسق حسب نقاط الأخلاق."}</div></div>
+    <div class="demo">للمساعدة فقط: الأعلى حفظاً ${topH||"—"}. الأعلى حضوراً ${topI||"—"}. الأعلى في نقاط الأخلاق ${topE||"—"}.</div>
+    ${grp("h","فارس الحفظ")}${grp("i","فارس الانضباط")}${grp("e","فارس الأخلاق")}
   </div>`;
 }
 function tabFees(){
   const months = academicMonths();
+  const dueN = S.students.filter(s=>feeDue(s.id).length).length;
   return `<div class="sec-h"><h2>الرسوم الشهرية</h2><small>اضغط للتأشير على تم الدفع</small></div>
-  <div class="fee-tbl-wrap"><table class="fee-tbl" style="min-width:${Math.min(640, 200 + 96*months.length)}px"><thead><tr><th>الطالب</th>${months.map(m=>`<th>${monthName(m)}</th>`).join("")}</tr></thead><tbody>
-  ${S.students.map((s,ix)=>`<tr><td><span class="no num">${ix+1}</span>${esc(s.name)}</td>${months.map(m=>{const on=(S.fees[s.id]||{})[m];return `<td><button class="fbtn ${on?"on":""}" data-act="fee" data-sid="${s.id}" data-m="${m}" aria-label="${monthName(m)}: ${on?"تم الدفع":"لم يُدفع"}">${on?I.check:""}</button></td>`;}).join("")}</tr>`).join("")}
+  <p class="muted" style="margin:0 0 8px;font-size:13px">عند التأشير يُسجَّل تاريخ الدفع ورقم الإيصال، ويظهر الإيصال في صفحة الطالب للطباعة أو المشاركة. ${dueN?`عليهم رسوم مستحقة: <b>${dueN}</b> طالب، اضغط زر واتساب لإرسال التذكير.`:""}</p>
+  <div class="fee-tbl-wrap"><table class="fee-tbl" style="min-width:${Math.min(720, 260 + 96*months.length)}px"><thead><tr><th>الطالب</th>${months.map(m=>`<th>${monthName(m)}</th>`).join("")}<th>تذكير</th></tr></thead><tbody>
+  ${S.students.map((s,ix)=>`<tr><td><span class="no num">${ix+1}</span>${esc(s.name)}</td>${months.map(m=>{const on=(S.fees[s.id]||{})[m];return `<td><button class="fbtn ${on?"on":""}" data-act="fee" data-sid="${s.id}" data-m="${m}" aria-label="${monthName(m)}: ${on?"تم الدفع":"لم يُدفع"}">${on?I.check:""}</button></td>`;}).join("")}<td>${feeDue(s.id).length ? (waNum(s.phone) ? `<button class="btn sm wa-btn" data-act="wa-fee" data-sid="${s.id}" aria-label="تذكير ولي أمر ${esc(s.name)} عبر واتساب">${WA_IC}</button>` : `<small class="muted">لا يوجد رقم</small>`) : `<small style="color:var(--ok)">لا مستحقات</small>`}</td></tr>`).join("")}
   </tbody></table></div>`;
 }
 function tabStudents(){
@@ -1727,17 +1802,30 @@ function coPrizes(C, R){
     <div class="fee-tbl-wrap" style="margin-top:8px"><table class="fee-tbl co-tbl"><thead><tr><th>اليوم</th><th>الفائزون</th><th>المبلغ</th></tr></thead><tbody>${drows}</tbody></table></div></details>` : ""}
   </section>`;
 }
+function coGrandVals(C, R){
+  const X = coAwData(C, R), ka = monthKey(R.a), kb = monthKey(R.b), T = new Set((S.teachers||[]).map(t=>t.id));
+  const tp = Object.entries(C.tpay||{}).filter(([k])=>k>=ka && k<=kb).reduce((a,[k,o])=>a+Object.entries(o||{}).filter(([id])=>T.has(id)).reduce((b,[,v])=>b+(+v||0),0),0);
+  return {aw: X.tot.t - X.tot.e, e: X.tot.e, tp, all: X.tot.t + tp};
+}
+function coGrand(C, R){
+  const g = coGrandVals(C, R);
+  return `<section class="card co-grand" style="display:flex;flex-direction:column;gap:10px">
+    <div class="sec-h" style="margin:0"><h2>المجموع الكلي</h2><small>${R.label}</small></div>
+    <div class="term-card"><div><b class="num" id="cg-aw">${fmtBD(g.aw)}</b><span>جوائز الطلاب</span></div><div><b class="num" id="cg-e">${fmtBD(g.e)}</b><span>جوائز فرسان الأخلاق</span></div><div><b class="num" id="cg-tp">${fmtBD(g.tp)}</b><span>مكافآت المعلمين</span></div><div class="cg-all"><b class="num" id="cg-all">${fmtBD(g.all)}</b><span>الإجمالي الكلي</span></div></div>
+  </section>`;
+}
+function coGrandRefresh(){ const g = coGrandVals(coordState(), coRange()); [["cg-aw",g.aw],["cg-e",g.e],["cg-tp",g.tp],["cg-all",g.all]].forEach(([id,v])=>{ const el = $("#"+id); if(el) el.textContent = fmtBD(v); }); }
 function coEthics(mk){
   const K = (S.knights[mk]||{}).e || [];
   const rows = S.students.map(s=>({s, ...ethStats(s.id, mk)})).sort((a,b)=>b.pts-a.pts || (b.max?b.pts/b.max:0)-(a.max?a.pts/a.max:0) || String(a.s.name).localeCompare(String(b.s.name),"ar"));
   let rank = 0, prev = null;
   const trs = rows.map((r,ix)=>{ if(r.pts!==prev){ rank = ix+1; prev = r.pts; } const on = K.includes(r.s.id);
     return `<tr><td><span class="no num">${rank}</span>${esc(r.s.name)}${on?` <span class="kn-star">★</span>`:""}</td><td class="num"><b>${r.pts}</b> <small class="muted">/ ${r.max}</small></td><td class="num">${r.list.length||"—"}</td><td class="num">${r.abs||"—"}</td>
-      <td class="no-print"><button class="btn sm ${on?"cop":"ghost"}" data-act="co-ek" data-sid="${r.s.id}" data-m="${mk}">${on?"فارس ✓":"اختيار"}</button></td></tr>`; }).join("");
+      <td>${on?`<span class="gt-pill ok">فارس الأخلاق</span>`:"—"}</td></tr>`; }).join("");
   return `<section class="card" style="display:flex;flex-direction:column;gap:12px">
     <div class="sec-h" style="margin:0"><h2>ترتيب الأخلاق</h2><small>${monthLong(mk)}</small></div>
-    <div class="demo no-print">فرسان الأخلاق لهذا الشهر: <b>${K.map(id=>esc((stu(id)||{}).name||"")).join("، ") || "لم يُختاروا بعد"}</b> (فارسين كحد أقصى). يبدأ الحاضر يومياً بـ 10 نقاط، ويحصل الغائب على صفر في ذلك اليوم.</div>
-    <div class="fee-tbl-wrap"><table class="fee-tbl co-tbl" style="min-width:520px"><thead><tr><th>الطالب</th><th>النقاط</th><th>الخصومات</th><th>الغياب</th><th class="no-print">فارس الأخلاق</th></tr></thead><tbody>${trs}</tbody></table></div>
+    <div class="demo no-print">فرسان الأخلاق لهذا الشهر: <b>${K.map(id=>esc((stu(id)||{}).name||"")).join("، ") || "لم يُختاروا بعد"}</b> . يُختار فارس الأخلاق من لوحة الأستاذ في قسم الفرسان، ويُكتب مبلغ جائزته في كشف مبالغ الجوائز. يبدأ الحاضر يومياً بـ 10 نقاط، ويحصل الغائب على صفر في ذلك اليوم.</div>
+    <div class="fee-tbl-wrap"><table class="fee-tbl co-tbl" style="min-width:520px"><thead><tr><th>الطالب</th><th>النقاط</th><th>الخصومات</th><th>الغياب</th><th>فارس الأخلاق</th></tr></thead><tbody>${trs}</tbody></table></div>
   </section>`;
 }
 function coTpayRange(C, R){
@@ -1805,6 +1893,7 @@ function tabCoord(){
     <div class="seg no-print">${months.map(m=>`<button class="${m===mk?"on":""}" data-act="co-month" data-k="${m}">${monthName(m)}</button>`).join("")}${V!=="eth"?`<button class="${!mk?"on":""}" data-act="co-month" data-k="custom">فترة محددة</button>`:""}</div>
     ${!mk?`<div class="rep-dates no-print"><label>من <input class="inp" type="date" id="co-from" data-corange="from" value="${esc(R.a)}"></label><label>إلى <input class="inp" type="date" id="co-to" data-corange="to" value="${esc(R.b)}"></label></div>`:""}
     ${printHead(T, R.label)}
+    ${coGrand(C, R)}
     ${V==="prize" ? coPrizes(C, R) : V==="eth" ? coEthics(mk) : mk ? coTpay(C, mk) : coTpayRange(C, R)}
     ${coSettings(C)}`;
 }
@@ -2119,9 +2208,9 @@ function render(){
   let v = ui.view==="teacher"&&!teacher ? "home" : ui.view;
   if(v==="login-pending") v = "home";
   if(v==="student" && !stu(ui.sid)) v = ui.view = "home";
-  if(v==="sreport" && !stu(ui.sid)) v = ui.view = "home";
+  if((v==="sreport" || v==="receipt") && !stu(ui.sid)) v = ui.view = "home";
   const SUHUB = `<div class="suhub-dev">تطوير <img src="icons/suhub-lockup.png" alt="سُحُب" height="22"> · <a href="https://instagram.com/suhub.apps" target="_blank" rel="noopener" dir="ltr">@Suhub.apps</a></div>`;
-  $("#app").innerHTML = (v==="sreport" ? renderSReport() : v==="student" ? renderStudent() : v==="teacher" ? renderTeacher() : v==="gallery" ? renderGallery() : renderHome()) + SUHUB;
+  $("#app").innerHTML = (v==="sreport" ? renderSReport() : v==="receipt" ? renderReceipt() : v==="student" ? renderStudent() : v==="teacher" ? renderTeacher() : v==="gallery" ? renderGallery() : renderHome()) + SUHUB;
   if(v==="teacher" && ui.tab==="wheel") drawWheel();
   $("#drawer").innerHTML = renderDrawer();
   document.querySelectorAll("textarea.autogrow").forEach(growTA);
@@ -2162,7 +2251,10 @@ document.addEventListener("click", e=>{
     case "smonth": ui.stuMonth=b.dataset.k; render(); break;
     case "knm": ui.knMonth=b.dataset.k; render(); break;
     case "kn": { const k=S.knights[ui.knMonth]=S.knights[ui.knMonth]||{h:[],i:[]}; const f=b.dataset.f; k[f]=k[f]||[]; k[f]=k[f].includes(sid)?k[f].filter(x=>x!==sid):[...k[f],sid]; save(); render(); break; }
-    case "fee": { S.fees[sid]=S.fees[sid]||{}; const m=b.dataset.m; if(S.fees[sid][m]) delete S.fees[sid][m]; else S.fees[sid][m]=true; save(); render(); break; }
+    case "fee": { S.fees[sid]=S.fees[sid]||{}; const m=b.dataset.m; if(S.fees[sid][m]) delete S.fees[sid][m]; else { S.feeN = (+S.feeN||0)+1; S.fees[sid][m] = {d:TODAY, n:S.feeN}; } save(); render(); break; }
+    case "receipt": ui.rcM = b.dataset.m; ui.view = "receipt"; render(); window.scrollTo(0,0); break;
+    case "rc-back": ui.view = "student"; render(); window.scrollTo(0,0); break;
+    case "wa-fee": { const u = feeWaLink(stu(sid)); if(u) window.open(u, "_blank", "noopener"); else toast("سجّل رقم هاتف ولي الأمر أولاً"); break; }
     case "ann-new": ui.annDraft=true; if(!galAll) FB.getDocs(FB.query(FB.collection(FB.db,"gallery"), FB.orderBy("ts","desc"))).then(qs=>{ galAll = qs.docs.map(d=>Object.assign({id:d.id}, d.data())); const dl=$("#ann-albums"); if(dl) dl.innerHTML = albumNames().map(n=>`<option value="${esc(n)}">`).join(""); }).catch(()=>{}); render(); $("#ann-text")?.focus(); break;
     case "ann-cancel": ui.annDraft=false; ui.annImg=null; render(); break;
     case "ann-save": { const t=$("#ann-text").value.trim(); if(!t && !ui.annImg) return; const id="a"+Date.now(); const a={date:TODAY, text:t, ts:Date.now()}; const al=($("#ann-album")?.value||"").trim(); if(al) a.album=al; if(ui.annImg) a.img=ui.annImg;
@@ -2232,7 +2324,9 @@ document.addEventListener("change", e=>{
     const arr = entries(r[k]).map(x=>Object.assign({},x));
     const wasNew = i >= arr.length;
     let x = wasNew ? {} : arr[i];
-    if(f==="s"){ const v=parseInt(t.value,10); x = v?{s:v}:{}; }
+    if(f==="s"){ const v=parseInt(t.value,10); x = v?Object.assign({s:v}, x.rng?{rng:1}:{}, x.s2?{s2:x.s2, full:true}:{}):{}; }
+    else if(f==="s2"){ const v=parseInt(t.value,10); if(v){ x.s2 = v; x.rng = 1; x.full = true; delete x.f; delete x.t; } else { delete x.s2; delete x.full; } }
+    else if(f==="rng"){ if(t.checked){ x.rng = 1; delete x.f; delete x.t; delete x.full; } else { delete x.rng; delete x.s2; delete x.full; } }
     else if(f==="full"){ x.full = t.checked; if(t.checked){ delete x.f; delete x.t; } }
     else { const n=Q.c[x.s-1]||0; let v=parseInt(t.value,10); if(v){ v=Math.max(1,Math.min(n,v)); x[f]=v; } else delete x[f]; }
     if(wasNew){ if(x.s){ arr.push(x); if(ui.slots[key]) ui.slots[key]--; } }
@@ -2249,7 +2343,8 @@ document.addEventListener("change", e=>{
       if(tot) tot.innerHTML = entries(r[k]).length>1 ? `المجموع = <b class="pg">${fmtPages(pagesFor(r[k]))} وجه</b>` : "";
     } else {
       render();
-      if(f==="s" && x.s){ const idx = wasNew ? entries(r[k]).length-1 : i; $(`#${k}f-${sid}-${day}-${idx}`)?.focus(); }
+      if(f==="s" && x.s){ const idx = wasNew ? entries(r[k]).length-1 : i; $(x.rng && !x.s2 ? `#${k}q2-${sid}-${day}-${idx}` : `#${k}f-${sid}-${day}-${idx}`)?.focus(); }
+      if(f==="rng" && x.rng){ $(`#${k}q2-${sid}-${day}-${i}`)?.focus(); }
     }
     toast("حُفظ");
   }
@@ -2303,11 +2398,11 @@ document.addEventListener("change", e=>{
       if(v>0) o[f] = Math.round(v*1000)/1000; else delete o[f];
       if(!Object.keys(o).length) delete mo[sid]; if(!Object.keys(mo).length) delete C.awards[m];
       t.value = o[f]===undefined ? "" : o[f]; const ps = t.parentElement.querySelector(".print-only"); if(ps) ps.textContent = o[f] ? fmtBD(o[f]) : "—";
-      save(); coAwRefresh(); toast("حُفظ"); }
+      save(); coAwRefresh(); coGrandRefresh(); toast("حُفظ"); }
     else if(k==="tpay"){ const m = t.dataset.m, id = t.dataset.tid; C.tpay = C.tpay||{}; const o = C.tpay[m] = C.tpay[m]||{};
       if(v>0) o[id] = Math.round(v*1000)/1000; else delete o[id];
       t.value = o[id]===undefined ? "" : o[id]; const ps = t.parentElement.querySelector(".print-only"); if(ps) ps.textContent = o[id] ? fmtBD(o[id]) : "—";
-      save(); coTpayRefresh(m); toast("حُفظ"); }
+      save(); coTpayRefresh(m); coGrandRefresh(); toast("حُفظ"); }
   }
   if(t.id==="vid-file" && t.files && t.files[0]){ uploadVideo(t.files[0]); t.value = ""; }
   if(t.dataset.tname){ const x = (S.teachers||[]).find(y=>y.id===t.dataset.tname), v = t.value.trim(); if(x && v){ x.name = v; save(); toast("حُفظ"); } }
@@ -2377,19 +2472,37 @@ const G_DISTRACT = "بتثجحخدذرزسشصضطظعغفقكلمنهوي".spli
 const G_CHEERS = ["أحسنت!","رائع!","ممتاز!","بارك الله فيك!","أنت بطل!","إجابة موفّقة!"];
 const toArN = n => String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
 
-function gcfg(){
-  const g = S.game || {};
-  const qs = Array.isArray(g.qs) && g.qs.length ? g.qs : G_QS;
-  return { name: String(g.name||"").trim() || G_NAME, on: g.on !== false, mode: G_MODES[g.mode] ? g.mode : "seq",
-    start: g.start || START(), round: g.round || "r1", showBoard: !!g.showBoard, board: g.showBoard ? (g.board||[]) : [], qs };
+const G_FIRST = "ما لا يسع أطفال المسلمين جهله";
+/* المسابقات: قائمة، لكل مسابقة أسئلتها ونتائجها. أول مسابقتين (من النظام السابق) تحفظان التقدّم في ملف الطالب القديم نفسه */
+function gMigrated(g){
+  if(g && Array.isArray(g.list)) return g;
+  g = g || {};
+  const base = { on: g.on !== false, mode: G_MODES[g.mode] ? g.mode : "seq", start: g.start || START(), showBoard: !!g.showBoard, board: g.board || [] };
+  const own = Array.isArray(g.qs) && g.qs.length ? g.qs : null;
+  const dflt = new Set(G_QS.map(q => q.id));
+  const edited = own && own.some(q => dflt.has(q.id));
+  const list = [];
+  if(!own || edited){
+    list.push(Object.assign({}, base, { id:"c1", legacy:1, name: String(g.name||"").trim() || G_FIRST, topic: G_FIRST, qs: (own || G_QS).map(q => Object.assign({}, q)) }));
+  } else {
+    list.push(Object.assign({}, base, { id:"c1", legacy:1, name: G_FIRST, topic: G_FIRST, qs: G_QS.map(q => Object.assign({}, q)), showBoard:false, board:[] }));
+    list.push(Object.assign({}, base, { id:"c2", legacy:1, name: String(g.name||"").trim() || "المسابقة الثانية", topic: "", qs: own.map(q => Object.assign({}, q)) }));
+  }
+  return { list, sel: list[list.length-1].id };
 }
-function gTeacherGame(){ if(!S.game) S.game = {}; return S.game; }
-const gKey = (num, sid) => num + "_" + sid;
+function gState(){ const g = S.game; if(g && Array.isArray(g.list)) return g; const m = gMigrated(g); if(teacher) S.game = m; return m; }
+function gcfg(cid){
+  const st = gState(), c = (cid && st.list.find(x => x.id === cid)) || st.list.find(x => x.id === st.sel) || st.list[0] || {};
+  return { id: c.id || "c1", legacy: !!c.legacy, name: String(c.name||"").trim() || "مسابقة بلا اسم", topic: String(c.topic||"").trim(),
+    on: c.on !== false, mode: G_MODES[c.mode] ? c.mode : "seq", start: c.start || START(), showBoard: !!c.showBoard, board: c.showBoard ? (c.board||[]) : [], qs: Array.isArray(c.qs) ? c.qs : [] };
+}
+function gTeacherGame(){ const st = gState(); S.game = st; return st.list.find(x => x.id === st.sel) || st.list[0]; }
+const gKey = (num, sid, G) => num + "_" + sid + (G && !G.legacy ? "_" + G.id : "");
 const gAnsNorm = t => String(t||"").replace(/[ً-ْٰـ]/g,"").replace(/\s+/g,"");
 const gAnsOK = a => /^[ء-غف-ي]{2,10}$/.test(a);
 function gProg(d, G){
-  if(d && d.round === G.round) return { st:Object.assign({}, d.st||{}), miss:Object.assign({}, d.miss||{}), t0:d.t0||null, t1:d.t1||null, fresh:false };
-  return { st:{}, miss:{}, t0:null, t1:null, fresh:true };
+  if(d) return { st:Object.assign({}, d.st||{}), miss:Object.assign({}, d.miss||{}), t0:d.t0||null, t1:d.t1||null, round:d.round||"r1", fresh:false };
+  return { st:{}, miss:{}, t0:null, t1:null, round:"r1", fresh:true };
 }
 function gStats(p, G){
   let done = 0, stars = 0, miss = 0;
@@ -2429,8 +2542,9 @@ function gStopTeacher(){ if(gUnsub){ gUnsub(); gUnsub = null; } gPlay = null; }
 function gPlayFor(sid, G){
   if(!gPlay) return null;
   let best = null;
-  for(const d of Object.values(gPlay)){
-    if(d.sid !== sid || d.round !== G.round) continue;
+  for(const [id, d] of Object.entries(gPlay)){
+    const parts = id.split("_");
+    if(d.sid !== sid || (G.legacy ? parts.length !== 2 : parts[2] !== G.id)) continue;
     if(!best || Object.keys(d.st||{}).length > Object.keys(best.st||{}).length) best = d;
   }
   return best;
@@ -2450,36 +2564,41 @@ function gRank(rows){
   });
 }
 function gPublishBoard(){
-  if(!teacher || !S.game || !S.game.showBoard) return;
-  const G = gcfg();
-  const board = gRank(gRows(G)).slice(0, 20).map(r => ({ id:r.s.id, n:gShortName(r.s.name), d:r.st.done, s:r.st.stars, f:r.st.all ? 1 : 0 }));
-  if(JSON.stringify(board) === JSON.stringify(S.game.board||[])) return;
-  S.game.board = board; save();
+  if(!teacher || !S.game || !Array.isArray(S.game.list)) return;
+  let ch = false;
+  for(const c of S.game.list){
+    if(!c.showBoard) continue;
+    const board = gRank(gRows(gcfg(c.id))).slice(0, 20).map(r => ({ id:r.s.id, n:gShortName(r.s.name), d:r.st.done, s:r.st.stars, f:r.st.all ? 1 : 0 }));
+    if(JSON.stringify(board) !== JSON.stringify(c.board||[])){ c.board = board; ch = true; }
+  }
+  if(ch) save();
 }
 
 /* ---- the card on the student page ---- */
 const G_STAR = fill => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.6L12 17.6l-5.9 3.1 1.2-6.6L2.5 9.5l6.6-.9z" fill="${fill}" stroke="#B9851A" stroke-width="1" stroke-linejoin="round"/></svg>`;
 function gameCard(s){
-  const G = gcfg();
-  if(!G.on && !teacher) return "";
+  const comps = gState().list.map(c => gcfg(c.id)).filter(G => G.qs.length && (teacher || G.on));
+  if(!comps.length) return "";
   const num = normPhone(s.phone), hasNum = /^\d{8,12}$/.test(num);
-  let p = null, loading = false;
-  if(teacher) p = gProg(gPlayFor(s.id, G), G);
-  else if(hasNum){ const c = gLoad(gKey(num, s.id)); loading = c.state === "loading"; p = c.state === "ok" ? gProg(c.d, G) : null; }
-  const st = p ? gStats(p, G) : null;
-  const pct = st && st.n ? Math.round(st.done / st.n * 100) : 0;
-  const top = `<div class="gc-top"><div><h2>${esc(G.name)}</h2><p class="gc-sub">${toArN(G.qs.length)} محطة · ${G_MODES[G.mode][0]}${!G.on?" · متوقفة للطلاب":""}</p></div>
-    ${st?`<span class="gc-stars">${G_STAR("#F6B93B")}<span class="num">${toArN(st.stars)}</span></span>`:""}</div>`;
   if(!hasNum && !teacher) return "";
-  const bar = st ? `<div class="gc-bar" aria-hidden="true"><i style="width:${pct}%"></i></div>
-    <p class="gc-note">${st.all ? `<span class="gc-done">أتمّ الرحلة</span>` : st.done ? `أنجز ${toArN(st.done)} من ${toArN(st.n)} محطة` : "لم يبدأ الرحلة بعد"}</p>` : "";
-  let acts;
-  if(teacher) acts = `<button class="gc-go" data-ga="open" data-sid="${s.id}" data-pv="1">معاينة اللعبة</button>${st&&st.all?`<button class="gc-ghost" data-ga="cert" data-sid="${s.id}">الشهادة</button>`:""}`;
-  else if(loading) acts = `<p class="gc-note">جاري تحميل التقدّم…</p>`;
-  else if(!p) acts = `<button class="gc-ghost" data-ga="retry" data-sid="${s.id}">تعذّر التحميل، إعادة المحاولة</button>`;
-  else acts = `<button class="gc-go" data-ga="open" data-sid="${s.id}">${st.all ? "ادخل الميدان" : st.done ? "تابع الرحلة" : "ابدأ الرحلة"}</button>${st.all?`<button class="gc-ghost" data-ga="cert" data-sid="${s.id}">عرض الشهادة</button>`:""}`;
+  const items = comps.map(G => {
+    let p = null, loading = false;
+    if(teacher) p = gProg(gPlayFor(s.id, G), G);
+    else { const c = gLoad(gKey(num, s.id, G)); loading = c.state === "loading"; p = c.state === "ok" ? gProg(c.d, G) : null; }
+    const st = p ? gStats(p, G) : null, pct = st && st.n ? Math.round(st.done / st.n * 100) : 0;
+    const da = `data-sid="${s.id}" data-cid="${G.id}"`;
+    const bar = st ? `<div class="gc-bar" aria-hidden="true"><i style="width:${pct}%"></i></div>
+      <p class="gc-note">${st.all ? `<span class="gc-done">أتمّ الرحلة</span>` : st.done ? `أنجز ${toArN(st.done)} من ${toArN(st.n)} محطة` : "لم يبدأ بعد"}</p>` : "";
+    let acts;
+    if(teacher) acts = `<button class="gc-go" data-ga="open" ${da} data-pv="1">معاينة</button>${st&&st.all?`<button class="gc-ghost" data-ga="cert" ${da}>الشهادة</button>`:""}`;
+    else if(loading) acts = `<p class="gc-note">جاري تحميل التقدّم…</p>`;
+    else if(!p) acts = `<button class="gc-ghost" data-ga="retry" ${da}>تعذّر التحميل، إعادة المحاولة</button>`;
+    else acts = `<button class="gc-go" data-ga="open" ${da}>${st.all ? "ادخل الميدان" : st.done ? "تابع الرحلة" : "ابدأ الرحلة"}</button>${st.all?`<button class="gc-ghost" data-ga="cert" ${da}>عرض الشهادة</button>`:""}`;
+    return `<div class="gc-item"><div class="gc-top"><div><h3>${esc(G.name)}</h3><p class="gc-sub">${toArN(G.qs.length)} محطة · ${G_MODES[G.mode][0]}${!G.on?" · متوقفة للطلاب":""}</p></div>
+      ${st?`<span class="gc-stars">${G_STAR("#F6B93B")}<span class="num">${toArN(st.stars)}</span></span>`:""}</div>${bar}<div class="gc-row">${acts}</div></div>`;
+  }).join("");
   const note = teacher && !hasNum ? `<p class="gc-note">لن يتمكن الطالب من اللعب حتى يُسجَّل رقم هاتف ولي الأمر.</p>` : "";
-  return `<section class="gcard" aria-label="${esc(G.name)}">${top}${bar}<div class="gc-row">${acts}</div>${note}</section>`;
+  return `<section class="gcard" aria-label="${G_NAME}"><div class="gc-top"><div><h2>${G_NAME}</h2><p class="gc-sub">${comps.length > 1 ? `${toArN(comps.length)} مسابقات، اختر ما تريد` : "مسابقة الحلقة"}</p></div></div>${items}${note}</section>`;
 }
 
 /* ---- the game layer ---- */
@@ -2513,9 +2632,10 @@ function gEl(){
   return el;
 }
 
-function gOpen(sid, preview){
+function gOpen(sid, preview, cid){
   const s = stu(sid); if(!s) return;
-  const G = gcfg(), num = normPhone(s.phone), key = gKey(num, sid);
+  const G = gcfg(cid), num = normPhone(s.phone), key = gKey(num, sid, G);
+  if(!G.qs.length){ toast("لا توجد أسئلة في هذه المسابقة بعد"); return; }
   if(!preview && !/^\d{8,12}$/.test(num)) return;
   const c = preview ? null : gpCache[key];
   M = { sid, s, G, num, key, preview: !!preview, p: gProg(c && c.d, G), cur: null };
@@ -2679,7 +2799,7 @@ function gSave(finishing){
   const P = M.p;
   if(finishing) P.t1 = {seconds: Date.now()/1000};
   if(M.preview) return;
-  const ref = FB.doc(FB.db,"play",M.key), base = { num:M.num, sid:M.sid, round:M.G.round, st:P.st, miss:P.miss };
+  const ref = FB.doc(FB.db,"play",M.key), base = Object.assign({ num:M.num, sid:M.sid, round:P.round||"r1", st:P.st, miss:P.miss }, M.G.legacy ? {} : { cid:M.G.id });
   let w;
   if(P.fresh){
     P.fresh = false; P.t0 = {seconds: Date.now()/1000};
@@ -2698,13 +2818,13 @@ function gBoard(){
   const rows = G.board.map((r,i) => `<li class="${r.id===M.sid?"me":""}"><span class="rk">${toArN(i+1)}</span><span class="nm">${esc(r.n)}</span><span class="sc">${r.f?`<b>أتمّ الرحلة</b>`:`${toArN(r.d)} محطة`} · ★ ${toArN(r.s)}</span></li>`).join("");
   gOverlay(`<div class="board" role="document"><h2>لوحة الأبطال</h2><ol>${rows}</ol><button class="btn btn-soft" data-g="ovclose" type="button">رجوع</button></div>`);
 }
-function gCert(sid){
+function gCert(sid, cid){
   const s = stu(sid); if(!s) return;
-  const G = gcfg();
+  const G = gcfg(cid || (M && M.G && M.G.id));
   let p;
-  if(M && M.sid === sid) p = M.p;
+  if(M && M.sid === sid && M.G && M.G.id === G.id) p = M.p;
   else if(teacher) p = gProg(gPlayFor(sid, G), G);
-  else { const c = gpCache[gKey(normPhone(s.phone), sid)]; p = gProg(c && c.d, G); }
+  else { const c = gpCache[gKey(normPhone(s.phone), sid, G)]; p = gProg(c && c.d, G); }
   const st = gStats(p, G);
   const ms = gMillis(p.t1) || Date.now();
   let hd = ""; try { hd = new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura",{day:"numeric",month:"long",year:"numeric"}).format(new Date(ms)); } catch(e){}
@@ -2712,10 +2832,10 @@ function gCert(sid){
   gOverlay(`<div class="cert" role="document"><div class="cert-in">
     <img class="logo" src="${printLogo()}" alt="">
     <div class="org">${esc(G_ORG)}</div>
-    <h2>شهادة إتمام ${esc(G.name)}</h2>
+    <h2>شهادة إتمام مسابقة<br>«${esc(G.name)}»</h2>
     <p class="to">تُهدى هذه الشهادة إلى البطل</p>
     <p class="who">${esc(s.name)}</p>
-    <p class="why">لإتمامه ${toArN(st.n)} محطة في «ما لا يسع أطفال المسلمين جهله»، بارك الله فيه ونفع به.</p>
+    <p class="why">لإتمامه ${toArN(st.n)} محطة في ${G.topic && G.topic !== G.name ? `«${esc(G.topic)}»` : "هذه المسابقة"}، بارك الله فيه ونفع به.</p>
     <div class="score">${G_STAR("#F6B93B")}${toArN(st.stars)} نجمة من ${toArN(st.n*3)}</div>
     <div class="date">${hd}</div>
     <button class="btn btn-soft" data-g="${M.certOnly?"close":"ovclose"}" type="button">${M.certOnly?"رجوع":"العودة إلى الخريطة"}</button>
@@ -2742,7 +2862,7 @@ function gClick(e){
     case "map": gCloseOverlay(); gTap(); gMap(); break;
     case "next": gCloseOverlay(); if(i >= 0) gPlayStation(i); else gMap(); break;
     case "board": gTap(); gBoard(); break;
-    case "cert": gCloseOverlay(); gMap(); gCert(M.sid); break;
+    case "cert": gCloseOverlay(); gMap(); gCert(M.sid, M.G.id); break;
     case "ovclose": gCloseOverlay(); if(M.certOnly) gClose(); else gMap(); break;
     case "slot": { const c = M.cur, k = +b.dataset.k; if(c.busy || c.slots[k] === null || c.locked.has(k)) return; c.slots[k] = null; gTap(); gDrawPlay(); break; }
     case "tile": gPlace(+b.dataset.id); break;
@@ -2756,7 +2876,7 @@ document.addEventListener("keydown", e => { if(e.key === "Escape" && M){ const o
 /* ---- teacher tab ---- */
 const gUI = { confirmNew:false, open:null, bulk:false, bulkText:"", bulkMode:"replace", bulkErr:[] };
 function tabGame(){
-  const G = gcfg(), g = S.game || {};
+  const g = gTeacherGame(), G = gcfg(g.id), LST = gState().list;
   const rows = gRows(G), ranked = gRank(rows);
   const started = rows.filter(r => r.st.done > 0).length, finished = rows.filter(r => r.st.all).length;
   const totStars = rows.reduce((a,r) => a + r.st.stars, 0);
@@ -2775,29 +2895,36 @@ function tabGame(){
       <div class="acts"><div class="row" style="gap:6px"><button class="btn sm" data-ga="q-up" data-qid="${q.id}" ${i===0?"disabled":""}>تقديم</button><button class="btn sm" data-ga="q-down" data-qid="${q.id}" ${i===G.qs.length-1?"disabled":""}>تأخير</button></div><button class="btn sm" style="color:var(--bad)" data-ga="q-del" data-qid="${q.id}">حذف السؤال</button></div>
     </div></details>`).join("");
   return `<div class="card gt-card">
-    <div class="sec-h" style="margin:0"><h2>إعدادات المسابقة</h2><small>تظهر للطلاب في صفحاتهم</small></div>
-    <label class="gt-field"><span>اسم المسابقة <small>يظهر على الزر والعنوان والشهادة</small></span><input class="inp" id="g-name" maxlength="40" placeholder="${G_NAME}" value="${esc(g.name||"")}" data-gt="name"></label>
+    <div class="sec-h" style="margin:0"><h2>المسابقات (${LST.length})</h2><small>كل مسابقة تبقى محفوظة بأسئلتها ونتائجها</small></div>
+    <div class="gt-comps">${LST.map(c => `<button class="${c.id===g.id?"on":""}" data-ga="c-sel" data-cid="${c.id}">${esc(String(c.name||"").trim()||"مسابقة بلا اسم")}<small>${toArN((c.qs||[]).length)} سؤال${c.on===false?" · متوقفة":""}</small></button>`).join("")}</div>
+    <div><button class="add-btn" data-ga="c-add">${I.plus} إضافة مسابقة جديدة</button></div>
+    <span class="muted" style="font-size:12.5px">إضافة مسابقة جديدة لا تحذف القديمة ولا نتائجها، ويستطيع الطالب الجديد حل جميع المسابقات المفتوحة.</span>
+  </div>
+  <div class="card gt-card">
+    <div class="sec-h" style="margin:0"><h2>إعدادات المسابقة</h2><small>${esc(G.name)}</small></div>
+    <label class="gt-field"><span>اسم المسابقة <small>يظهر على الزر والعنوان والشهادة</small></span><input class="inp" id="g-name" maxlength="40" placeholder="اسم المسابقة" value="${esc(g.name||"")}" data-gt="name"></label>
+    <label class="gt-field"><span>موضوع المسابقة <small>يظهر في نص الشهادة، مثل: السيرة النبوية</small></span><input class="inp" id="g-topic" maxlength="60" placeholder="اختياري" value="${esc(g.topic||"")}" data-gt="topic"></label>
     <div class="gt-field"><span>طريقة فتح المحطات</span><div class="gt-modes" role="radiogroup">${modeRadios}</div></div>
     ${G.mode==="daily"?`<label class="gt-field"><span>تاريخ فتح المحطة الأولى <small>تُفتح بعدها محطة كل يوم</small></span><input class="inp" type="date" id="g-start" value="${esc(G.start)}" data-gt="start"></label>`:""}
     <label class="chk"><input type="checkbox" id="g-on" data-gt="on" ${G.on?"checked":""}> إظهار المسابقة للطلاب</label>
     <label class="chk"><input type="checkbox" id="g-board" data-gt="board" ${G.showBoard?"checked":""}> إظهار لوحة الأبطال للطلاب (الاسم الأول واسم الأب فقط)</label>
   </div>
   <div class="card gt-card">
-    <div class="sec-h" style="margin:0"><h2>تقدّم الطلاب</h2><small>الرحلة الحالية${g.roundStart?` منذ ${dShort(g.roundStart)}`:""}</small></div>
+    <div class="sec-h" style="margin:0"><h2>تقدّم الطلاب</h2><small>${esc(G.name)}</small></div>
     <div class="gt-sum"><div><b class="num">${started}</b><span>بدأوا الرحلة</span></div><div><b class="num">${finished}</b><span>أتمّوا الرحلة</span></div><div><b class="num">${G.qs.length}</b><span>محطة</span></div><div><b class="num">${totStars}</b><span>مجموع النجوم</span></div></div>
     ${tbl}
     ${hard.length?`<div class="gt-field"><span>الأسئلة الأكثر خطأً <small>تحتاج إلى مراجعة في الحلقة</small></span><ul class="gt-hard">${hard.map(x=>`<li><span>${x.i+1}. ${esc(x.q.q)}</span><b class="num">${x.m} خطأ</b></li>`).join("")}</ul></div>`:""}
     <span class="muted" style="font-size:12.5px">الترتيب: من أتمّ الرحلة أولاً، ثم الأكثر محطات، ثم الأكثر نجوماً.</span>
-    ${gUI.confirmNew ? `<div class="gt-confirm"><b>بدء رحلة جديدة؟</b><span style="font-size:13px">يبدأ جميع الطلاب من المحطة الأولى، ولا يُحذف شيء من سجل الحلقة.</span><div class="row"><button class="btn pri" data-ga="new-yes">نعم، ابدأ رحلة جديدة</button><button class="btn ghost" data-ga="new-no">إلغاء</button></div></div>`
-      : `<div><button class="btn" data-ga="new">بدء رحلة جديدة</button></div>`}
+    ${LST.length < 2 ? "" : gUI.confirmNew ? `<div class="gt-confirm"><b>حذف مسابقة «${esc(G.name)}» من القائمة؟</b><span style="font-size:13px">تختفي من صفحات الطلاب. لإخفائها مؤقتاً يكفي إلغاء خيار «إظهار المسابقة للطلاب».</span><div class="row"><button class="btn" style="color:var(--bad)" data-ga="new-yes">نعم، احذفها</button><button class="btn ghost" data-ga="new-no">إلغاء</button></div></div>`
+      : `<div><button class="btn sm ghost" style="color:var(--bad)" data-ga="new">حذف هذه المسابقة</button></div>`}
   </div>
   <div class="card gt-card">
     <div class="sec-h" style="margin:0"><h2>الأسئلة (${G.qs.length})</h2><small>كل سؤال محطة</small></div>
-    <span class="muted" style="font-size:12.5px">التعديل يُحفظ مباشرة ويظهر للطلاب. يُفضَّل تغيير الأسئلة قبل بدء رحلة جديدة.</span>
+    <span class="muted" style="font-size:12.5px">التعديل يُحفظ مباشرة ويظهر للطلاب. لمسابقة بأسئلة مختلفة أضف مسابقة جديدة بدل استبدال أسئلة هذه، حتى تبقى نتائجها محفوظة.</span>
     <div class="row"><button class="btn pri" data-ga="bulk-open">${gUI.bulk?"إغلاق الإدخال السريع":"إدخال الأسئلة دفعة واحدة"}</button><button class="btn" data-ga="bulk-copy">نسخ الأسئلة الحالية</button></div>
     ${gUI.bulk?gBulkPanel(G):""}
-    ${qList}
-    <div class="row" style="justify-content:space-between"><button class="add-btn" data-ga="q-add">${I.plus} سؤال جديد</button>${Array.isArray(g.qs)&&g.qs.length?`<button class="btn sm ghost" data-ga="q-reset">استعادة الأسئلة الافتراضية</button>`:""}</div>
+    ${qList || `<div class="demo">لا توجد أسئلة بعد، ولن تظهر المسابقة للطلاب حتى تُضاف أسئلتها.</div>`}
+    <div class="row" style="justify-content:space-between"><button class="add-btn" data-ga="q-add">${I.plus} سؤال جديد</button>${!G.qs.length?`<button class="btn sm ghost" data-ga="q-reset">استخدام أسئلة «${G_FIRST}»</button>`:""}</div>
   </div>`;
 }
 function gBulkPanel(G){
@@ -2837,7 +2964,7 @@ function gParseBulk(text){
   return { qs: out, errs };
 }
 function gQsText(qs){ return qs.map(q => [q.q, q.word||q.ans, q.hint||"", q.fact||""].map(x => String(x).replace(/[|\n]/g," ")).join(" | ").replace(/( \| )+$/,"")).join("\n"); }
-const G_AI_PROMPT = n => `اكتب ${n} سؤالاً للأطفال من عمر ٦ إلى ١٢ سنة في «ما لا يسع أطفال المسلمين جهله» (العقيدة، والعبادات، والسيرة، والآداب)، بالعربية الفصحى، ومرتّبة من الأسهل إلى الأصعب.
+const G_AI_PROMPT = (n, topic) => `اكتب ${n} سؤالاً للأطفال من عمر ٦ إلى ١٢ سنة في ${topic && topic !== G_FIRST ? `موضوع «${topic}»` : `«${G_FIRST}» (العقيدة، والعبادات، والسيرة، والآداب)`}، بالعربية الفصحى، ومرتّبة من الأسهل إلى الأصعب.
 الشروط:
 - كل سؤال في سطر واحد بهذا الشكل بالضبط: السؤال | الإجابة | التلميح | الفائدة
 - الإجابة كلمة واحدة (أو كلمتان مثل: عبد الله)، من حرفين إلى ١٠ أحرف، بلا تشكيل ولا أرقام.
@@ -2848,24 +2975,33 @@ async function gCopy(text, okMsg){
   try { await navigator.clipboard.writeText(text); toast(okMsg); }
   catch(e){ gUI.bulk = true; gUI.bulkText = text; render(); const t = $("#g-bulk"); if(t){ t.focus(); t.select(); } toast("حدّد النص وانسخه يدوياً"); }
 }
-function gQsEditable(){ const g = gTeacherGame(); if(!Array.isArray(g.qs) || !g.qs.length) g.qs = G_QS.map(q => Object.assign({}, q)); return g.qs; }
+function gQsEditable(){ const g = gTeacherGame(); if(!Array.isArray(g.qs)) g.qs = []; return g.qs; }
+const gNumAr = n => toArN(n);
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-ga]"); if(!b) return;
   const a = b.dataset.ga, sid = b.dataset.sid, qid = b.dataset.qid;
-  if(a === "open"){ gOpen(sid, b.dataset.pv === "1"); return; }
-  if(a === "cert"){ gCert(sid); return; }
-  if(a === "retry"){ const s = stu(sid); if(s){ gLoad(gKey(normPhone(s.phone), sid), true); render(); } return; }
+  const cid = b.dataset.cid;
+  if(a === "open"){ gOpen(sid, b.dataset.pv === "1", cid); return; }
+  if(a === "cert"){ gCert(sid, cid); return; }
+  if(a === "retry"){ const s = stu(sid); if(s){ gLoad(gKey(normPhone(s.phone), sid, gcfg(cid)), true); render(); } return; }
   if(!teacher) return;
+  if(a === "c-sel"){ const st = gState(); S.game = st; st.sel = cid; gUI.open = null; gUI.bulk = false; gUI.bulkErr = []; gUI.confirmNew = false; save(); render(); return; }
+  if(a === "c-add"){
+    const st = gState(); S.game = st;
+    const c = { id: "c" + Date.now().toString(36), name: "مسابقة جديدة " + gNumAr(st.list.length + 1), topic: "", on: true, mode: "seq", start: TODAY, showBoard: false, board: [], qs: [] };
+    st.list.push(c); st.sel = c.id; gUI.open = null; gUI.bulk = true; gUI.bulkText = ""; gUI.bulkErr = []; gUI.bulkMode = "replace"; gUI.confirmNew = false;
+    save(); render(); const el = $("#g-name"); if(el){ el.focus(); el.select(); } toast("أُضيفت مسابقة جديدة، اكتب اسمها وأسئلتها"); return;
+  }
   const g = gTeacherGame();
   if(a === "new"){ gUI.confirmNew = true; render(); return; }
   if(a === "new-no"){ gUI.confirmNew = false; render(); return; }
-  if(a === "new-yes"){ g.round = "r" + Date.now(); g.roundStart = TODAY; g.start = TODAY; g.board = []; gUI.confirmNew = false; save(); render(); toast("بدأت رحلة جديدة"); return; }
+  if(a === "new-yes"){ const st = gState(); if(st.list.length <= 1) return; st.list = st.list.filter(c => c.id !== g.id); st.sel = st.list[st.list.length-1].id; gUI.confirmNew = false; gUI.open = null; save(); render(); toast("حُذفت المسابقة من القائمة"); return; }
   if(a === "q-add"){ const qs = gQsEditable(), id = "q" + Date.now(); qs.push({id, q:"سؤال جديد", hint:"", ans:"جواب", fact:""}); gUI.open = id; save(); render(); const el = $(`#gq-q-${id}`); if(el){ el.focus(); el.select(); } return; }
-  if(a === "q-del"){ const qs = gQsEditable(); if(qs.length <= 1){ toast("يجب أن يبقى سؤال واحد على الأقل"); return; } g.qs = qs.filter(q => q.id !== qid); save(); render(); toast("حُذف السؤال"); return; }
+  if(a === "q-del"){ const qs = gQsEditable(); g.qs = qs.filter(q => q.id !== qid); save(); render(); toast("حُذف السؤال"); return; }
   if(a === "q-up" || a === "q-down"){ const qs = gQsEditable(), i = qs.findIndex(q => q.id === qid), j = a === "q-up" ? i-1 : i+1; if(i < 0 || j < 0 || j >= qs.length) return; [qs[i], qs[j]] = [qs[j], qs[i]]; gUI.open = qid; save(); render(); return; }
   if(a === "bulk-open"){ gUI.bulk = !gUI.bulk; gUI.bulkErr = []; render(); if(gUI.bulk){ const t = $("#g-bulk"); if(t) t.focus(); } return; }
   if(a === "bulk-copy"){ gCopy(gQsText(gcfg().qs), "نُسخت الأسئلة، يمكنك لصقها في الملاحظات أو الواتساب"); return; }
-  if(a === "bulk-ai"){ gCopy(G_AI_PROMPT(30), "نُسخ الطلب، الصقه في Claude ثم انسخ النتيجة هنا"); return; }
+  if(a === "bulk-ai"){ gCopy(G_AI_PROMPT(30, gcfg().topic), "نُسخ الطلب، الصقه في Claude ثم انسخ النتيجة هنا"); return; }
   if(a === "bulk-go"){
     const t = $("#g-bulk"); if(t) gUI.bulkText = t.value;
     const r = gParseBulk(gUI.bulkText);
@@ -2874,7 +3010,7 @@ document.addEventListener("click", e => {
     gUI.bulk = false; gUI.bulkText = ""; gUI.bulkErr = []; gUI.open = null;
     save(); render(); toast(`حُفظ ${gNum(r.qs.length)} سؤالاً`); return;
   }
-  if(a === "q-reset"){ delete g.qs; gUI.open = null; save(); render(); toast("استُعيدت الأسئلة الافتراضية"); return; }
+  if(a === "q-reset"){ g.qs = G_QS.map(q => Object.assign({}, q, { id: q.id + "x" + Date.now().toString(36) })); if(!g.topic) g.topic = G_FIRST; gUI.open = null; save(); render(); toast("أُضيفت أسئلة «ما لا يسع أطفال المسلمين جهله»"); return; }
 });
 document.addEventListener("input", e => { if(e.target.id === "g-bulk") gUI.bulkText = e.target.value; });
 document.addEventListener("change", e => { if(e.target.dataset && e.target.dataset.bm) gUI.bulkMode = e.target.value; });
@@ -2884,6 +3020,7 @@ document.addEventListener("change", e => {
   if(t.dataset.gt){
     const g = gTeacherGame(), k = t.dataset.gt;
     if(k === "name") g.name = t.value.trim().replace(/\s+/g," ");
+    else if(k === "topic") g.topic = t.value.trim().replace(/\s+/g," ");
     else if(k === "mode"){ g.mode = t.value; if(t.value === "daily" && !g.start) g.start = TODAY; }
     else if(k === "start") g.start = t.value || TODAY;
     else if(k === "on") g.on = t.checked;

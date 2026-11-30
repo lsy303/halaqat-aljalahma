@@ -47,14 +47,16 @@ service cloud.firestore {
       allow read, write: if isTeacher();
     }
 
-    // ميدان الأبطال: تقدّم كل طالب في ملف باسم «رقم ولي الأمر_رقم الطالب»
+    // ميدان الأبطال: تقدّم كل طالب في ملف باسم «رقم ولي الأمر_رقم الطالب» (المسابقة الأولى)
+    // أو «رقم ولي الأمر_رقم الطالب_رقم المسابقة» للمسابقات المضافة بعدها
     // يقرؤه من يعرف الرقم، ويكتبه فقط إذا كان الرقم مسجّلاً والطالب تابعاً له. الأستاذ يرى الجميع.
     function validPlay(key) {
       let d = request.resource.data;
       let num = key.split('_')[0];
       let sid = key.split('_')[1];
-      return key.matches('^[0-9]{8,12}_[A-Za-z0-9]{1,40}$')
-        && d.keys().hasOnly(['num', 'sid', 'round', 'st', 'miss', 't0', 't1'])
+      return key.matches('^[0-9]{8,12}_[A-Za-z0-9]{1,40}(_[A-Za-z0-9]{1,20})?$')
+        && d.keys().hasOnly(['num', 'sid', 'cid', 'round', 'st', 'miss', 't0', 't1'])
+        && (key.split('_').size() == 2 ? !('cid' in d) : d.get('cid', '') == key.split('_')[2])
         && d.num == num && d.sid == sid
         && d.round is string && d.round.size() <= 40
         && d.st is map && d.st.size() <= 200
