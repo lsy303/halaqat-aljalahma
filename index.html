@@ -457,6 +457,12 @@ textarea.autogrow{overflow:hidden;resize:none;min-height:42px;line-height:1.6}
 .eth-big small{font-size:14px;color:var(--muted);font-weight:500}
 .cyc-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto;gap:8px;align-items:center;font-size:13.5px}
 .cyc-row small{color:var(--muted);display:block;font-size:12px}
+.off-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.off-row small{color:var(--muted);display:block;font-size:12px}
+.cell.off{background:var(--sunk);color:var(--muted);font-size:10px;font-weight:600;cursor:default}
+.vac{display:flex;gap:12px;align-items:flex-start;background:var(--copper-soft);color:var(--copper-deep);border-radius:14px;padding:14px 16px;border:1px solid var(--copper)}
+.vac b{display:block;font-family:var(--display);font-size:16px;margin-bottom:2px;color:#1E253F}
+.vac p{margin:0;font-size:13.5px;line-height:1.7}
 .pdf-sheet{position:fixed;inset:0;z-index:60;background:rgba(10,13,26,.55);display:grid;place-items:end center;padding:16px}
 .pdf-sheet .dlg{width:min(100%,420px);background:var(--surface);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:10px}
 body.pdfmode{background:#fff!important}
@@ -822,11 +828,23 @@ const CUR_WEEK = iso(mondayOf(NOW));
 /* "الشهر" = 4 weeks counted from the program start; S.info.cyc = {n: start date} overrides */
 const ORD = ["الأول","الثاني","الثالث","الرابع","الخامس","السادس","السابع","الثامن","التاسع","العاشر","الحادي عشر","الثاني عشر","الثالث عشر","الرابع عشر","الخامس عشر"];
 const ckey = n => "c" + String(n).padStart(2,"0");
+/* الإجازات: S.info.off = [{id, a, b, r}] (من، إلى، السبب). الأسبوع الذي تقع كل أيام حلقته في إجازة لا يُحسب من الشهر */
+const offList = () => ((S && S.info && S.info.off) || []).filter(o=>o && o.a && o.b);
+const offOf = d => offList().find(o=>d>=o.a && d<=o.b) || null;
+const isOff = d => !!offOf(d);
+function offSessDays(o){ const out=[]; for(let x=parse(o.a); iso(x)<=o.b; x=addDays(x,1)) if([1,2,3].includes(x.getDay())) out.push(iso(x)); return out; }
+function nextCycStart(prev){
+  let d = parse(prev), n = 0, g = 0;
+  while(n < 4 && g++ < 60){ const ss = [0,1,2,3,4,5,6].map(i=>addDays(d,i)).filter(x=>[1,2,3].includes(x.getDay())).map(iso); if(!ss.every(isOff)) n++; d = addDays(d,7); }
+  return iso(d);
+}
+function offIn(k){ const r = cycRange(k); return offList().filter(o=>o.b>=r.a && o.a<=r.end && offSessDays(o).length); }
+function offNote(k){ const v = offIn(k); return v.length ? "، منها إجازة " + v.map(o=>{ const s = offSessDays(o); return s.length>1 ? `${dShort(s[0])} – ${dShort(s[s.length-1])}` : dShort(s[0]); }).join(" و ") : ""; }
 function cycStarts(until){
   const ov = (S && S.info && S.info.cyc) || {}, out = [START()];
   for(let n=2; n<120; n++){
     const prev = out[out.length-1]; let nx = ov[n];
-    if(!nx || nx <= prev) nx = iso(addDays(parse(prev), 28));
+    if(!nx || nx <= prev) nx = nextCycStart(prev);
     out.push(nx); if(nx > until) break;
   }
   return out;
@@ -835,7 +853,7 @@ const monthKey = d => { if(d < START()) return "c00"; const st = cycStarts(d); l
 function cycRange(k){
   const n = Math.max(1, +String(k).slice(1) || 1);
   const ov = (S && S.info && S.info.cyc) || {}, st = [START()];
-  while(st.length <= n){ const prev = st[st.length-1]; let nx = ov[st.length+1]; if(!nx || nx <= prev) nx = iso(addDays(parse(prev), 28)); st.push(nx); }
+  while(st.length <= n){ const prev = st[st.length-1]; let nx = ov[st.length+1]; if(!nx || nx <= prev) nx = nextCycStart(prev); st.push(nx); }
   const a = st[n-1], end = iso(addDays(parse(st[n]), -1));
   let first = a; while(![1,2,3].includes(parse(first).getDay()) && first < end) first = iso(addDays(parse(first),1));
   let last = end; while(![1,2,3].includes(parse(last).getDay()) && last > a) last = iso(addDays(parse(last),-1));
@@ -1059,6 +1077,15 @@ function mast({title, sub, back}){
 const demoNote = "";
 
 /* ---------- Home ---------- */
+function vacBanner(){
+  const v = offList().filter(o=>o.b>=TODAY && offSessDays(o).some(d=>d>=TODAY)).sort((x,y)=>x.a.localeCompare(y.a))[0];
+  if(!v) return "";
+  const s = offSessDays(v).filter(d=>d>=TODAY), f = s[0], l = s[s.length-1], now = offSessDays(v)[0] <= TODAY;
+  let back = addDays(parse(l),1); for(let i=0; i<60 && (![1,2,3].includes(back.getDay()) || isOff(iso(back))); i++) back = addDays(back,1);
+  const dd = x => `${DAY[parse(x).getDay()]} ${dShort(x)}`;
+  const span = f===l ? `يوم ${dd(f)}` : `من ${dd(f)} إلى ${dd(l)}`;
+  return `<section class="vac" role="note"><div><b>${now?"الحلقة في إجازة":"إجازة الحلقة"}${v.r?`: ${esc(v.r)}`:""}</b><p class="num">الإجازة ${span}، وتُستأنف الحلقة يوم ${dd(iso(back))} بإذن الله.</p></div></section>`;
+}
 function weekLabel(w){ const d=sessionDays(w); return `${dShort(d[0])} – ${dShort(d[2])}`; }
 function renderHome(){
   const days = sessionDays(ui.week);
@@ -1067,7 +1094,8 @@ function renderHome(){
   const sub = `<span>أسبوع</span> <b class="num">${weekLabel(ui.week)}</b>${ui.week!==CUR_WEEK?' <span>(أرشيف)</span>':''} ${nav}`;
 
   const ann = S.ann.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"") || (b.ts||0)-(a.ts||0));
-  const annHtml = `<section>
+  const vacHtml = vacBanner();
+  const annHtml = `${vacHtml}<section>
     <div class="sec-h"><h2>الإعلانات</h2>${teacher?`<button class="add-btn" data-act="ann-new">${I.plus} إعلان</button>`:""}</div>
     ${ui.annDraft&&teacher?`<div class="card" style="display:flex;flex-direction:column;gap:10px"><textarea id="ann-text" class="inp" rows="3" placeholder="اكتب الإعلان أو تعليقاً على الصورة"></textarea><input class="inp" id="ann-album" list="ann-albums" placeholder="ربط بمجلد صور النشاط (اختياري)"><datalist id="ann-albums">${albumNames().map(n=>`<option value="${esc(n)}">`).join("")}</datalist><img id="ann-prev" class="ann-prev" alt="معاينة الصورة" ${ui.annImg?`src="${ui.annImg}"`:"hidden"}><div class="row"><input type="file" accept="image/*" id="ann-img" hidden><label for="ann-img" class="btn ghost" style="cursor:pointer">${ui.annImg?"تغيير الصورة":"إضافة صورة"}</label><button class="btn pri" data-act="ann-save">نشر</button><button class="btn ghost" data-act="ann-cancel">إلغاء</button></div></div>`:""}
     ${ann.length?`<div class="car" id="car" data-n="${ann.length}" aria-roledescription="carousel">
@@ -1087,6 +1115,7 @@ function renderHome(){
 
   const rows = S.students.map((s,ix)=>{
     const cells = days.map(d=>{
+      if(isOff(d)) return `<td><span class="cell off" aria-label="${DAY[parse(d).getDay()]}: إجازة">إجازة</span></td>`;
       const r = rec(d,s.id); const won = prizesOn(d).includes(s.id);
       const fut = d>TODAY;
       let cls="n", inner="·", st="لم يُسجَّل";
@@ -1107,7 +1136,7 @@ function renderHome(){
       <thead><tr><th>الطالب</th>${days.map(d=>`<th class="${d===recDay?"today":""}">${DAY[parse(d).getDay()]}<span class="d num">${dShort(d)}</span></th>`).join("")}</tr></thead>
       <tbody>${rows}</tbody>
     </table>
-    <div class="legend"><span><i style="background:var(--ok-soft);color:var(--ok)">✓✓</i>حضر وسمّع</span><span><i style="background:var(--warn-soft);color:var(--warn)">✓</i>حضر ولم يسمّع</span><span><i style="background:var(--bad-soft);color:var(--bad)">✕</i>غائب</span><span>${coin}جائزة اليوم</span></div>
+    <div class="legend"><span><i style="background:var(--ok-soft);color:var(--ok)">✓✓</i>حضر وسمّع</span><span><i style="background:var(--warn-soft);color:var(--warn)">✓</i>حضر ولم يسمّع</span><span><i style="background:var(--bad-soft);color:var(--bad)">✕</i>غائب</span>${days.some(isOff)?`<span><i style="background:var(--sunk);color:var(--muted)">—</i>إجازة</span>`:""}<span>${coin}جائزة اليوم</span></div>
     </div>
     <p class="muted" style="margin:8px 0 0;font-size:12.5px">اضغط على اسم الطالب لعرض تفاصيل التسميع والرسوم.</p>
   </section>`;
@@ -1299,7 +1328,7 @@ function feeDue(sid){ const cur = monthKey(TODAY), f = S.fees[sid]||{}; return a
 function waNum(p){ const v = normPhone(p); if(/^\d{8}$/.test(v)) return "973"+v; return /^\d{9,15}$/.test(v) ? v.replace(/^00/,"") : ""; }
 function feeWaText(s){
   const due = feeDue(s.id), n = due.length;
-  const list = due.map(k=>`${monthName(k)} (${dShort(cycRange(k).first)} – ${dShort(cycRange(k).last)})`).join("، ");
+  const list = due.map(k=>`${monthName(k)} (${dShort(cycRange(k).first)} – ${dShort(cycRange(k).last)}${offNote(k)})`).join("، ");
   return `السلام عليكم ورحمة الله وبركاته\nولي أمر الطالب ${s.name} المحترم\n\nنذكّركم برسوم حلقات جامع يوسف بن شاهين الجلاهمة المستحقة:\n${list}\nالمبلغ المطلوب: ${FEE_AMT*n} دينارًا بحرينيًا${n>1?` (${FEE_AMT} دينارًا عن كل شهر)`:""}.` + (S.info.iban ? `\n\nيمكن التحويل إلى الحساب، ورقم الحساب في الرسالة التالية لتسهيل نسخه.` : "") + `\n\nإذا سدّدتم الرسوم فنرجو تجاهل هذه الرسالة.\nجزاكم الله خيرًا.`;
 }
 function feeWaLink(s){ if(!s) return ""; const n = waNum(s.phone); return n ? `https://wa.me/${n}?text=${encodeURIComponent(feeWaText(s))}` : ""; }
@@ -1364,7 +1393,7 @@ function renderSReport(){
     ${months.length>1?seg:""}
     <div class="sr-doc">
       ${printHead(`التقرير الشهري للطالب ${esc(s.name)}`, monthLong(mk), true)}
-      <div class="sr-info"><div><span>اسم الطالب</span><b>${esc(s.name)}</b></div><div><span>رقم اقراء</span><b class="num">${esc(s.iqra||"—")}</b></div><div><span>الفترة</span><b class="num">${dShort(cycRange(mk).first)} – ${dShort(cycRange(mk).last)}</b></div></div>
+      <div class="sr-info"><div><span>اسم الطالب</span><b>${esc(s.name)}</b></div><div><span>رقم اقراء</span><b class="num">${esc(s.iqra||"—")}</b></div><div><span>الفترة</span><b class="num">${dShort(cycRange(mk).first)} – ${dShort(cycRange(mk).last)}${offNote(mk)}</b></div></div>
       <section class="sr-keep" style="display:flex;flex-direction:column;gap:10px"><h3 class="sr-h">ملخص الشهر</h3>
         <div class="sr-sum">
           <div><b class="num">${st.att} / ${st.tot}</b><span>أيام الحضور</span></div>
@@ -1521,7 +1550,7 @@ function tabRec(){
   if(!days.includes(ui.recDay)) ui.recDay = days[0];
   const dsel = `<div class="row" style="justify-content:space-between">
     <div class="row"><button class="btn ghost" data-act="rwk" data-d="-7" aria-label="الأسبوع السابق">${I.back.replace('<svg','<svg width="16" height="16"')}</button><span class="num muted">${weekLabel(ui.week)}</span><button class="btn ghost" data-act="rwk" data-d="7" ${ui.week>=CUR_WEEK?"disabled":""} aria-label="الأسبوع التالي">${I.chev.replace('<svg','<svg width="16" height="16"')}</button></div>
-    <div class="seg">${days.map(d=>`<button class="${d===ui.recDay?"on":""}" data-act="rday" data-d="${d}">${DAY[parse(d).getDay()]} <span class="num">${dShort(d)}</span></button>`).join("")}</div></div>`;
+    <div class="seg">${days.map(d=>`<button class="${d===ui.recDay?"on":""}" data-act="rday" data-d="${d}">${DAY[parse(d).getDay()]} <span class="num">${dShort(d)}</span>${isOff(d)?` <small class="muted">إجازة</small>`:""}</button>`).join("")}</div></div>`;
   const all = `<div class="row"><button class="btn" data-act="allp">تسجيل حضور الجميع</button><span class="muted" style="font-size:13px">ثم عدّل الغائبين. أثناء الحلقة اضغط "تم التسميع"، وسجّل واجب الحصة القادمة.</span></div>`;
   const cards = S.students.map((s,ix)=>{
     const r = rec(ui.recDay,s.id)||{};
@@ -1536,6 +1565,8 @@ function tabRec(){
         ${nextBox(s.id)}
       </div></details>`;
   }).join("");
+  const od = offOf(ui.recDay);
+  if(od) return `${dsel}<div class="demo">هذا اليوم إجازة${od.r?`: ${esc(od.r)}`:""}، فلا يُسجَّل فيه حضور ولا تسميع.</div>`;
   return `${dsel}${all}<div class="list">${cards}</div>`;
 }
 function tabWheel(){
@@ -1639,7 +1670,7 @@ function tabReports(){
 }
 function attGrid(a, b, label, only){
   const lo = a<START()?START():a, hi = b<TODAY?b:TODAY, dates = [];
-  for(let x=parse(lo); iso(x)<=hi; x=addDays(x,1)) if([1,2,3].includes(x.getDay())) dates.push(iso(x));
+  for(let x=parse(lo); iso(x)<=hi; x=addDays(x,1)) if([1,2,3].includes(x.getDay()) && !isOff(iso(x))) dates.push(iso(x));
   if(!dates.length) return `<div class="demo">لا توجد أيام حلقة في هذه الفترة.</div>`;
   const C = {pd:'<span class="gc p">✓✓</span>', p:'<span class="gc q">✓</span>', tp:'<span class="gc p">✓</span>', a:'<span class="gc a">✕</span>', "":'<span class="gc">·</span>'};
   const th = n => `<th>${n}</th>${dates.map(d=>`<th class="num" style="font-size:11px;line-height:1.3">${DAY[parse(d).getDay()].replace("ال","")}<br>${dShort(d)}</th>`).join("")}<th>حضور</th><th>غياب</th>`;
@@ -1670,7 +1701,7 @@ function tabTeachers(){
   const T = S.teachers = S.teachers||[]; S.tatt = S.tatt||{};
   const days = sessionDays(ui.week), mk = monthKey(activeDay());
   const cnt = t => Object.entries(S.tatt).filter(([d])=>monthKey(d)===mk && d<=TODAY && inProg(d)).reduce((a,[d,m])=>{ if(m[t.id]==="p") a.p++; else if(m[t.id]==="a") a.a++; return a; },{p:0,a:0});
-  const rows = T.map((t,ix)=>{ const c = cnt(t); return `<tr><td class="nm"><span class="no num">${ix+1}</span><b style="font-size:14.5px">${esc(t.name)}</b></td>${days.map(d=>{ const v=(S.tatt[d]||{})[t.id]; const cls = v==="p"?"p":v==="a"?"a":(d>TODAY?"f":"n"); return `<td><button class="cell ${cls} edit" data-act="tcyc" data-d="${d}" data-tid="${t.id}" aria-label="${esc(t.name)}، ${DAY[parse(d).getDay()]}: ${v==="p"?"حاضر":v==="a"?"غائب":"لم يُسجَّل"}">${v==="p"?I.check:v==="a"?I.cross:"·"}</button></td>`; }).join("")}<td class="num" style="font-size:12.5px;white-space:nowrap"><span style="color:var(--ok)">${c.p}</span> / <span style="color:var(--bad)">${c.a}</span></td></tr>`; }).join("");
+  const rows = T.map((t,ix)=>{ const c = cnt(t); return `<tr><td class="nm"><span class="no num">${ix+1}</span><b style="font-size:14.5px">${esc(t.name)}</b></td>${days.map(d=>{ if(isOff(d)) return `<td><span class="cell off">إجازة</span></td>`; const v=(S.tatt[d]||{})[t.id]; const cls = v==="p"?"p":v==="a"?"a":(d>TODAY?"f":"n"); return `<td><button class="cell ${cls} edit" data-act="tcyc" data-d="${d}" data-tid="${t.id}" aria-label="${esc(t.name)}، ${DAY[parse(d).getDay()]}: ${v==="p"?"حاضر":v==="a"?"غائب":"لم يُسجَّل"}">${v==="p"?I.check:v==="a"?I.cross:"·"}</button></td>`; }).join("")}<td class="num" style="font-size:12.5px;white-space:nowrap"><span style="color:var(--ok)">${c.p}</span> / <span style="color:var(--bad)">${c.a}</span></td></tr>`; }).join("");
   const months = academicMonths().filter(k=>k<=monthKey(TODAY) && k>=monthKey(START()));
   if(!months.includes(ui.tMonth)) ui.tMonth = months[months.length-1] || monthKey(TODAY);
   const pa = cycRange(ui.tMonth).a, pb = cycRange(ui.tMonth).end;
@@ -1701,8 +1732,13 @@ function tabInfo(){
   <div class="card" style="display:flex;flex-direction:column;gap:10px">
     <div class="sec-h" style="margin:0"><h2>بداية البرنامج والشهور</h2><small>كل شهر ٤ أسابيع</small></div>
     <label class="cyc-row"><span>بداية البرنامج<small>بداية الشهر الأول</small></span><input class="inp" type="date" id="start-in" value="${esc(f.start||DEFAULT_START)}" data-info="start"><span></span></label>
-    ${(()=>{ const cur = monthKey(TODAY), N = (cur==="c00"?1:+cur.slice(1)) + 1, ov = f.cyc||{}; let h = ""; for(let n=2; n<=N; n++){ const r = cycRange(ckey(n)); h += `<label class="cyc-row"><span>${monthName(ckey(n))} يبدأ<small class="num">${dShort(r.first)} – ${dShort(r.last)}</small></span><input class="inp" type="date" id="cyc-${n}" value="${esc(r.a)}" data-cyc="${n}"><span>${ov[n]?`<button class="btn sm ghost" data-act="cyc-reset" data-n="${n}">تلقائي</button>`:""}</span></label>`; } return h; })()}
-    <span class="muted" style="font-size:12.5px">يبدأ كل شهر تلقائياً بعد ٤ أسابيع من الشهر الذي قبله. غيّر التاريخ فقط عند وجود تأجيل أو عطلة.</span>
+    ${(()=>{ const cur = monthKey(TODAY), N = (cur==="c00"?1:+cur.slice(1)) + 1, ov = f.cyc||{}; let h = ""; for(let n=2; n<=N; n++){ const r = cycRange(ckey(n)); h += `<label class="cyc-row"><span>${monthName(ckey(n))} يبدأ<small class="num">${dShort(r.first)} – ${dShort(r.last)}${offNote(ckey(n))}</small></span><input class="inp" type="date" id="cyc-${n}" value="${esc(r.a)}" data-cyc="${n}"><span>${ov[n]?`<button class="btn sm ghost" data-act="cyc-reset" data-n="${n}">تلقائي</button>`:""}</span></label>`; } return h; })()}
+    <span class="muted" style="font-size:12.5px">يبدأ كل شهر تلقائياً بعد ٤ أسابيع دراسة من الشهر الذي قبله. أسابيع الإجازة الكاملة لا تُحسب، فيمتد الشهر بقدرها.</span>
+  </div>
+  <div class="card" style="display:flex;flex-direction:column;gap:10px">
+    <div class="sec-h" style="margin:0"><h2>الإجازات</h2><small>تظهر لأولياء الأمور</small></div>
+    ${offList().slice().sort((x,y)=>y.a.localeCompare(x.a)).map(o=>{ const s = offSessDays(o); return `<div class="off-row"><span><b class="num">${s.length?`${DAY[parse(s[0]).getDay()]} ${dShort(s[0])}${s.length>1?` – ${DAY[parse(s[s.length-1]).getDay()]} ${dShort(s[s.length-1])}`:""}`:`${dShort(o.a)} – ${dShort(o.b)}`}</b>${o.r?`<small>${esc(o.r)}</small>`:""}<small>${s.length===3||s.length>3?"أسبوع كامل: يمتد الشهر":s.length?"لا يغيّر مدة الشهر":"لا توجد أيام حلقة فيها"}</small></span><button class="x" data-act="off-del" data-id="${esc(o.id)}" aria-label="حذف الإجازة">✕</button></div>`; }).join("") || `<p class="muted" style="margin:0;font-size:13px">لا توجد إجازات مسجّلة.</p>`}
+    <div><button class="add-btn" data-act="off-new">${I.plus} إضافة إجازة</button></div>
   </div>
   <div class="card" style="display:flex;flex-direction:column;gap:10px">
     <div class="sec-h" style="margin:0"><h2>الحساب المصرفي للمركز (IBAN)</h2><small>يظهر مع زر نسخ</small></div>
@@ -2150,6 +2186,28 @@ setInterval(()=>{ const c = $("#car"); if(!c || +c.dataset.n<2 || Date.now()<car
 document.addEventListener("touchstart", e=>{ if(e.target.closest && e.target.closest("#car")){ carTx = e.touches[0].clientX; carPause = Date.now()+12000; } }, {passive:true});
 document.addEventListener("touchend", e=>{ if(carTx===null) return; const dx = e.changedTouches[0].clientX - carTx; carTx = null; if(Math.abs(dx)>40){ carShow(ui.slide + (dx>0?1:-1)); carPause = Date.now()+12000; } }, {passive:true});
 document.addEventListener("mouseover", e=>{ if(e.target.closest && e.target.closest("#car")) carPause = Date.now()+8000; });
+function openOffForm(){
+  let m = mondayOf(NOW); m = addDays(m, 7); const a = iso(m), z = iso(addDays(m,2));
+  $("#modal").innerHTML = `<div class="modal" data-act="close"><form class="dlg" id="off-form" role="dialog" aria-modal="true">
+    <h3>إضافة إجازة</h3>
+    <label class="cyc-row" style="grid-template-columns:70px minmax(0,1fr)"><span>من</span><input class="inp" type="date" id="off-a" value="${a}" required></label>
+    <label class="cyc-row" style="grid-template-columns:70px minmax(0,1fr)"><span>إلى</span><input class="inp" type="date" id="off-b" value="${z}" required></label>
+    <input class="inp" id="off-r" maxlength="60" placeholder="السبب (اختياري)، مثل: إجازة منتصف الفصل">
+    <p class="muted" style="margin:0;font-size:12.5px">إذا شملت الإجازة أسبوعاً كاملاً (الاثنين إلى الأربعاء) يمتد الشهر أسبوعاً، وتتأخر الشهور التي بعده تلقائياً.</p>
+    <div class="err" id="off-err"></div>
+    <div class="row"><button class="btn pri" type="submit" style="flex:1">حفظ</button><button class="btn ghost" type="button" data-act="close">إلغاء</button></div>
+  </form></div>`;
+  $("#off-form").addEventListener("submit", e=>{
+    e.preventDefault();
+    const a = $("#off-a").value, z = $("#off-b").value, r = $("#off-r").value.trim();
+    if(!a || !z || z < a){ $("#off-err").textContent = "تاريخ النهاية يجب أن يكون بعد تاريخ البداية أو مساوياً له."; return; }
+    if(offList().some(o=>a<=o.b && z>=o.a)){ $("#off-err").textContent = "تتداخل هذه الفترة مع إجازة مسجّلة."; return; }
+    S.info.off = [...offList(), Object.assign({id:"o"+Date.now(), a, b:z}, r?{r}:{})].sort((x,y)=>x.a.localeCompare(y.a));
+    /* التواريخ المعدّلة يدوياً بعد الإجازة تُلغى ليُعاد حسابها مع الإجازة */
+    if(S.info.cyc) for(const n of Object.keys(S.info.cyc)) if(S.info.cyc[n] > a) delete S.info.cyc[n];
+    save(); closeModal(); render(); toast("حُفظت الإجازة وأُعيد حساب الشهور");
+  });
+}
 function closeModal(){ $("#modal").innerHTML=""; }
 
 /* ---------- Render + events ---------- */
@@ -2283,6 +2341,8 @@ document.addEventListener("click", e=>{
       const r = ensure(ui.recDay, sid); r.eth = r.eth||[]; if(r.eth.length<10) r.eth.push(why); if(!r.a) r.a = "p"; ui.ethPick = null; ui.open.add(sid); save(); render(); toast("خُصمت نقطة"); break; }
     case "eth-plus": { const r = ensure(ui.recDay, sid); if(r.eth && r.eth.length){ r.eth.pop(); if(!r.eth.length) delete r.eth; save(); } ui.open.add(sid); render(); break; }
     case "co-ek": { const m = b.dataset.m, K = S.knights[m] = S.knights[m]||{h:[],i:[]}; K.e = K.e||[]; if(K.e.includes(sid)) K.e = K.e.filter(x=>x!==sid); else { if(K.e.length>=2){ toast("يُختار فارسان فقط لكل شهر، ألغِ اختيار أحدهما أولاً"); break; } K.e.push(sid); } save(); render(); break; }
+    case "off-new": openOffForm(); break;
+    case "off-del": { S.info.off = offList().filter(o=>o.id!==b.dataset.id); save(); render(); toast("حُذفت الإجازة"); break; }
     case "cyc-reset": { const n = b.dataset.n; if(S.info.cyc){ delete S.info.cyc[n]; save(); render(); } break; }
     case "sur-clear": { const box = b.closest(".sur"), sel = box && box.querySelector("select"); if(sel){ sel.value = ""; sel.dispatchEvent(new Event("change", {bubbles:true})); } break; }
     case "sur-pick": { const box = b.closest(".sur"), sel = box && box.querySelector("select"); if(sel){ sel.value = b.dataset.v; sel.dispatchEvent(new Event("change", {bubbles:true})); } break; }
