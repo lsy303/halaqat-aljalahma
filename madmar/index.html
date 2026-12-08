@@ -47,6 +47,7 @@ nav.tabs button{flex:0 0 auto;background:transparent;color:var(--muted);white-sp
 @media(max-width:600px){nav.tabs{gap:2px;scrollbar-width:none}nav.tabs::-webkit-scrollbar{display:none}nav.tabs button{padding:0 9px;font-size:14px}}@media(max-width:380px){nav.tabs button{padding:0 7px;font-size:13px}}
 body.online nav.tabs [data-t=students],body.online #who,body:not(.online) #backApp,body:not(.online) #whoName,body:not(.online) .onl{display:none}
 .wname{font-size:17px;color:#f3e7cf;padding-inline:4px}
+.vbar{display:none;background:#8a1d16;color:#fff;text-align:center;font-weight:700;font-size:15px;padding:7px 12px}body.viewonly .vbar{display:block}
 nav.tabs button[aria-selected=true]{background:var(--panel);color:var(--ink);border-color:var(--line);box-shadow:0 2px 0 var(--line)}
 .load{font-size:13px;color:var(--muted);padding:4px 0 0}
 </style>
@@ -64,7 +65,8 @@ nav.tabs button[aria-selected=true]{background:var(--panel);color:var(--ink);bor
 </div></header>
 
 <div class="wrap">
-  <nav class="tabs" role="tablist">
+  <div class="vbar" role="status">معاينة المعلم: يظهر تقدّم الطالب كما هو، ولا يُحفظ أي شيء من لعبك هنا.</div>
+<nav class="tabs" role="tablist">
     <button role="tab" data-t="home" aria-selected="true">الميدان</button>
     <button role="tab" data-t="students" aria-selected="false">الطلاب</button>
     <button role="tab" data-t="board" aria-selected="false">المتصدرون</button>
@@ -338,7 +340,7 @@ function sample(){const st=[mk('عبدالله',120,{horse:['برق','kumait'],c
  mk('يوسف',40,{horse:['نادر','adham'],camel:['الشامخة','humr'],falcon:['شاهين','shaheen'],saluki:['سهم','ashqar']}),mk('عمر',15,{horse:['الوافي','ashhab'],camel:['زعفرانة','sufr'],falcon:['غيم','hur'],saluki:['ظبيان','aswad']}),mk('خالد',0,{horse:['سهم','kumait'],camel:['مزنة','shual'],falcon:['نجم','hur'],saluki:['غزال','ashqar']})];return{active:st[0].id,students:st,sound:true,asked:{}}}
 /* وضعان: «متصل» داخل مستودع تطبيق الحلقات (يقرأ firebase-config.js ويحفظ في Firestore)، و«تجريبي» محلي في المتصفح */
 const DEMO_Q=new URLSearchParams(location.search).has('demo');
-let S=null,ONLINE=false,CLOUD=null,PUB={},pushT=0;
+let S=null,ONLINE=false,CLOUD=null,PUB={},pushT=0,VIEW=false;
 function loadDemo(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
  if(!S||!S.students||!S.students.length)S=sample();S.students.forEach(fix)}
 const save=()=>{if(!S)return;
@@ -352,16 +354,16 @@ function toDoc(s){const pts=Math.max(0,Math.round(s.points)||0),wr={};Object.ent
   wr,bs:{f:s.best|0,s:s.bestS|0},wk:s.wk||'',wp:Math.min(pts,s.wp|0),tu:CLOUD.F.serverTimestamp()}}
 function fromDoc(d,sid,name){const bs=d.bs||{},s={id:sid,name,points:+d.pts||0,dirhams:+d.dn||0,own:d.own||{},best:+bs.f||0,bestS:+bs.s||0,wr:d.wr||{},wk:d.wk||'',wp:+d.wp||0};
  KINDS.forEach(k=>{const m=(d.mt||{})[k];if(m)s[k]={name:m.n||SPORT[k].dname,type:m.t}});return fix(s)}
-function push(){if(!CLOUD||!CLOUD.key)return;const F=CLOUD.F;
+function push(){if(!CLOUD||!CLOUD.key||VIEW)return;const F=CLOUD.F;
  F.setDoc(F.doc(CLOUD.db,'play',CLOUD.key),toDoc(me())).catch(e=>{console.error(e);toast('تعذّر حفظ التقدّم، تأكد من الاتصال بالإنترنت')})}
-async function enter(num,sid){const F=CLOUD.F,db=CLOUD.db;num=normPhone(num);
+async function enter(num,sid,view){VIEW=!!view;document.body.classList.toggle('viewonly',VIEW);const F=CLOUD.F,db=CLOUD.db;num=normPhone(num);
  const ps=await F.getDoc(F.doc(db,'parents',num));const st=ps.exists()&&(ps.data().students||{})[sid];if(!st)return false;
  const key=num+'_'+sid+'_madmar',pd=await F.getDoc(F.doc(db,'play',key));Object.assign(CLOUD,{num,sid,key});
  let pr={};try{pr=JSON.parse(localStorage.getItem(KEY+':prefs'))||{}}catch(e){}
  const name=st.name||((PUB.students||[]).find(x=>x.id===sid)||{}).name||'';
  const s=pd.exists()?fromDoc(pd.data(),sid,name):fix({id:sid,name,points:0,dirhams:0,own:{},wr:{},best:0,bestS:0,wk:'',wp:0});
  S={active:sid,students:[s],sound:pr.sound!==false,asked:pr.asked||{}};
- try{sessionStorage.setItem('madmar:who',JSON.stringify({num,sid}))}catch(e){}
+ try{sessionStorage.setItem('madmar:who',JSON.stringify({num,sid,view:VIEW}))}catch(e){}
  const l=$('#login');if(l)l.remove();renderAll();return true}
 function fillLogin(){const sel=$('#lgS');if(!sel)return;const cur=sel.value,list=[...(PUB.students||[])].sort((a,b)=>a.name.localeCompare(b.name,'ar'));
  sel.innerHTML=`<option value="">${list.length?'اختر اسمك':'جارِ تحميل الأسماء…'}</option>`+list.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');sel.value=cur}
@@ -390,7 +392,7 @@ async function boot(){let cfg=null;
   const db=F.getFirestore(initializeApp(C,'madmar'));CLOUD={F,db};
   F.onSnapshot(F.doc(db,'public','main'),sn=>{PUB=sn.data()||{};if(S)renderBoard();else fillLogin()},e=>console.error(e));
   let who=null;try{who=JSON.parse(sessionStorage.getItem('madmar:who'))}catch(e){}
-  if(who&&who.num&&who.sid&&await enter(who.num,who.sid))return}
+  if(who&&who.num&&who.sid&&await enter(who.num,who.sid,who.view))return}
  catch(e){console.error(e);showLogin('تعذّر الاتصال. تأكد من الإنترنت ثم أعد تحميل الصفحة.')}}
 
 /* ---------- واجهة عامة ---------- */
