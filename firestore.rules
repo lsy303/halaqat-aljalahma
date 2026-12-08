@@ -66,10 +66,33 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/parents/$(num))
         && sid in get(/databases/$(database)/documents/parents/$(num)).data.students;
     }
+
+    // مضمار الأصالة: ملف لكل طالب باسم «رقم ولي الأمر_رقم الطالب_madmar»
+    // النقاط تزيد بحد أقصى ١٥ في كل حفظ، والدنانير لا تتجاوز ضعف النقاط
+    function validMadmar(key) {
+      let d = request.resource.data;
+      let num = key.split('_')[0];
+      let sid = key.split('_')[1];
+      let prev = resource == null ? 0 : resource.data.get('pts', 0);
+      return key.matches('^[0-9]{8,12}_[A-Za-z0-9]{1,40}_madmar$')
+        && d.keys().hasOnly(['num', 'sid', 'cid', 'pts', 'dn', 'own', 'mt', 'wr', 'bs', 'wk', 'wp', 'tu'])
+        && d.num == num && d.sid == sid && d.cid == 'madmar'
+        && d.pts is int && d.pts >= 0 && d.pts <= prev + 15
+        && d.dn is int && d.dn >= 0 && d.dn <= d.pts * 2
+        && d.own is map && d.own.size() <= 10
+        && d.mt is map && d.mt.size() <= 10
+        && d.wr is map && d.wr.size() <= 200
+        && d.bs is map && d.bs.size() <= 10
+        && d.wk is string && d.wk.size() <= 12
+        && d.wp is int && d.wp >= 0 && d.wp <= d.pts
+        && d.tu == request.time
+        && exists(/databases/$(database)/documents/parents/$(num))
+        && sid in get(/databases/$(database)/documents/parents/$(num)).data.students;
+    }
     match /play/{key} {
       allow get: if true;
       allow list: if isTeacher();
-      allow create, update: if validPlay(key);
+      allow create, update: if key.matches('.*_madmar$') ? validMadmar(key) : validPlay(key);
       allow delete: if isTeacher();
     }
 

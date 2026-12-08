@@ -893,7 +893,7 @@ function publicView(){
   for(const [d,m] of Object.entries(S.days)) for(const [sid,r] of Object.entries(m||{})){
     if(r && (r.a || r.d)){ (days[d] = days[d]||{})[sid] = Object.assign({}, r.a?{a:r.a}:{}, r.d?{d:true}:{}); }
   }
-  return { students: S.students.map(({id,name})=>({id,name})), days, prizes:S.prizes, knights:S.knights, info:S.info, game:S.game||null };
+  return { students: S.students.map(({id,name})=>({id,name})), days, prizes:S.prizes, knights:S.knights, info:S.info, game:S.game||null, madmar:S.madmar||null };
 }
 function mirrorFor(s){
   const days = {};
@@ -2640,8 +2640,11 @@ function gRank(rows){
   });
 }
 function gPublishBoard(){
-  if(!teacher || !S.game || !Array.isArray(S.game.list)) return;
+  if(!teacher) return;
   let ch = false;
+  const mb = mdBoard();
+  if(JSON.stringify(mb) !== JSON.stringify(S.madmar||null)){ S.madmar = mb; ch = true; }
+  if(!S.game || !Array.isArray(S.game.list)){ if(ch) save(); return; }
   for(const c of S.game.list){
     if(!c.showBoard) continue;
     const board = gRank(gRows(gcfg(c.id))).slice(0, 20).map(r => ({ id:r.s.id, n:gShortName(r.s.name), d:r.st.done, s:r.st.stars, f:r.st.all ? 1 : 0 }));
@@ -2650,11 +2653,44 @@ function gPublishBoard(){
   if(ch) save();
 }
 
+/* ---- مضمار الأصالة: تقدّم الطالب في play/{رقم ولي الأمر}_{رقم الطالب}_madmar، ولوحة الأسبوع في public/main.madmar ---- */
+const MD_STEP = 50, MD_MAX = 5;
+const mdLevel = p => Math.min(MD_MAX, 1 + Math.floor((+p||0) / MD_STEP));
+const mdWeek = (d = new Date()) => iso(new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay()));
+const mdKey = (num, sid) => num + "_" + sid + "_madmar";
+function mdPlayFor(sid){
+  if(!gPlay) return null;
+  let best = null;
+  for(const [id, d] of Object.entries(gPlay)) if(id.endsWith("_madmar") && d.sid === sid && (!best || (+d.pts||0) > (+best.pts||0))) best = d;
+  return best;
+}
+function mdBoard(){
+  const wk = mdWeek();
+  const list = S.students.map(s => { const d = mdPlayFor(s.id); return d && d.wk === wk && +d.wp > 0 ? { id:s.id, n:gShortName(s.name), p:+d.wp, l:mdLevel(d.pts) } : null; })
+    .filter(Boolean).sort((a,b) => b.p - a.p).slice(0, 20);
+  return { wk, list };
+}
+function mdItem(s, num, hasNum){
+  let d = null, loading = false, err = false;
+  if(teacher) d = mdPlayFor(s.id);
+  else if(hasNum){ const c = gLoad(mdKey(num, s.id)); loading = c.state === "loading"; err = c.state === "err"; d = c.d; }
+  const pts = d ? +d.pts||0 : 0, L = mdLevel(pts), pct = L >= MD_MAX ? 100 : Math.round(pts % MD_STEP / MD_STEP * 100);
+  const wp = d && d.wk === mdWeek() ? +d.wp||0 : 0;
+  let acts;
+  if(teacher) acts = `<button class="gc-go" data-ga="madmar" data-pv="1">معاينة اللعبة</button>`;
+  else if(loading) acts = `<p class="gc-note">جاري تحميل التقدّم…</p>`;
+  else if(err) acts = `<button class="gc-ghost" data-ga="md-retry" data-sid="${s.id}">تعذّر التحميل، إعادة المحاولة</button>`;
+  else acts = `<button class="gc-go" data-ga="madmar" data-sid="${s.id}">${pts ? "ادخل المضمار" : "ابدأ اللعب"}</button>`;
+  return `<div class="gc-item"><div class="gc-top"><div><h3>مضمار الأصالة</h3><p class="gc-sub">سباق الخيل والهجن، ومقناص الصقور، ومطاردة السلق</p></div>
+    <span class="gc-stars">${G_STAR("#F6B93B")}<span class="num">${toArN(pts)}</span></span></div>
+    <div class="gc-bar" aria-hidden="true"><i style="width:${pct}%"></i></div>
+    <p class="gc-note">المستوى ${toArN(L)} من ${toArN(MD_MAX)}${wp ? ` · ${toArN(wp)} نقطة هذا الأسبوع` : ""}</p><div class="gc-row">${acts}</div></div>`;
+}
+
 /* ---- the card on the student page ---- */
 const G_STAR = fill => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.6L12 17.6l-5.9 3.1 1.2-6.6L2.5 9.5l6.6-.9z" fill="${fill}" stroke="#B9851A" stroke-width="1" stroke-linejoin="round"/></svg>`;
 function gameCard(s){
   const comps = gState().list.map(c => gcfg(c.id)).filter(G => G.qs.length && (teacher || G.on));
-  if(!comps.length) return "";
   const num = normPhone(s.phone), hasNum = /^\d{8,12}$/.test(num);
   if(!hasNum && !teacher) return "";
   const items = comps.map(G => {
@@ -2672,9 +2708,9 @@ function gameCard(s){
     else acts = `<button class="gc-go" data-ga="open" ${da}>${st.all ? "ادخل الميدان" : st.done ? "تابع الرحلة" : "ابدأ الرحلة"}</button>${st.all?`<button class="gc-ghost" data-ga="cert" ${da}>عرض الشهادة</button>`:""}`;
     return `<div class="gc-item"><div class="gc-top"><div><h3>${esc(G.name)}</h3><p class="gc-sub">${toArN(G.qs.length)} محطة · ${G_MODES[G.mode][0]}${!G.on?" · متوقفة للطلاب":""}</p></div>
       ${st?`<span class="gc-stars">${G_STAR("#F6B93B")}<span class="num">${toArN(st.stars)}</span></span>`:""}</div>${bar}<div class="gc-row">${acts}</div></div>`;
-  }).join("");
+  }).join("") + mdItem(s, num, hasNum);
   const note = teacher && !hasNum ? `<p class="gc-note">لن يتمكن الطالب من اللعب حتى يُسجَّل رقم هاتف ولي الأمر.</p>` : "";
-  return `<section class="gcard" aria-label="${G_NAME}"><div class="gc-top"><div><h2>${G_NAME}</h2><p class="gc-sub">${comps.length > 1 ? `${toArN(comps.length)} مسابقات، اختر ما تريد` : "مسابقة الحلقة"}</p></div></div>${items}${note}</section>`;
+  return `<section class="gcard" aria-label="العب وتعلّم"><div class="gc-top"><div><h2>العب وتعلّم</h2><p class="gc-sub">مسابقات وألعاب تتعلّم منها، ونقاطها مستقلة عن نقاط الحلقة</p></div></div>${items}${note}</section>`;
 }
 
 /* ---- the game layer ---- */
@@ -3059,6 +3095,13 @@ document.addEventListener("click", e => {
   const cid = b.dataset.cid;
   if(a === "open"){ gOpen(sid, b.dataset.pv === "1", cid); return; }
   if(a === "cert"){ gCert(sid, cid); return; }
+  if(a === "madmar"){
+    if(b.dataset.pv === "1"){ location.href = "madmar/?demo"; return; }
+    const s = stu(sid); if(!s) return;
+    try { sessionStorage.setItem("madmar:who", JSON.stringify({ num: normPhone(s.phone), sid })); } catch(err){}
+    location.href = "madmar/"; return;
+  }
+  if(a === "md-retry"){ const s = stu(sid); if(s){ gLoad(mdKey(normPhone(s.phone), sid), true); render(); } return; }
   if(a === "retry"){ const s = stu(sid); if(s){ gLoad(gKey(normPhone(s.phone), sid, gcfg(cid)), true); render(); } return; }
   if(!teacher) return;
   if(a === "c-sel"){ const st = gState(); S.game = st; st.sel = cid; gUI.open = null; gUI.bulk = false; gUI.bulkErr = []; gUI.confirmNew = false; save(); render(); return; }
