@@ -1569,14 +1569,19 @@ function tabRec(){
   if(od) return `${dsel}<div class="demo">هذا اليوم إجازة${od.r?`: ${esc(od.r)}`:""}، فلا يُسجَّل فيه حضور ولا تسميع.</div>`;
   return `${dsel}${all}<div class="list">${cards}</div>`;
 }
+/* يوم القرعة: اليوم الحالي افتراضياً، ويمكن اختيار يوم حلقة سابق لتسجيل قرعة فاتت */
+function wheelDays(){ const out=[]; let x = parse(activeDay()); for(let i=0; i<60 && out.length<6; i++, x=addDays(x,-1)){ const s=iso(x); if([1,2,3].includes(x.getDay()) && s<=TODAY && inProg(s) && !isOff(s)) out.push(s); } return out.reverse(); }
+function wheelDay(){ const ds = wheelDays(); if(!ds.includes(ui.wheelDay)) ui.wheelDay = ds[ds.length-1] || activeDay(); return ui.wheelDay; }
 function tabWheel(){
-  const d = activeDay();
+  const d = wheelDay();
   const winners = prizesOn(d);
   if(!ui.wheelSel) ui.wheelSel = new Set(S.students.filter(s=>rec(d,s.id)?.a==="p" && !winners.includes(s.id)).map(s=>s.id));
   winners.forEach(id=>ui.wheelSel.delete(id));
   const full = winners.length>=MAX_PRIZES;
   return `<div class="card" style="display:flex;flex-direction:column;gap:14px">
     <div class="sec-h" style="margin:0"><h2>قرعة جوائز ${DAY[parse(d).getDay()]}</h2><small class="num">${winners.length} من ${MAX_PRIZES}</small></div>
+    <div class="seg" style="flex-wrap:wrap">${wheelDays().map(x=>`<button class="${x===d?"on":""}" data-act="wday" data-d="${x}" ${ui.spinning?"disabled":""}>${DAY[parse(x).getDay()]} <span class="num">${dShort(x)}</span>${prizesOn(x).length?` <small class="num">(${prizesOn(x).length})</small>`:""}</button>`).join("")}</div>
+    ${d!==activeDay()?`<div class="demo">أنت تسجّل قرعة يوم سابق: ${DAY[parse(d).getDay()]} ${dShort(d)}.</div>`:""}
     <div><div class="muted" style="font-size:13px;margin-bottom:6px">اختر الطلاب المشاركين (الذين أجابوا عن الفائدة):</div>
     <div class="chips">${S.students.map(s=>{ const won=winners.includes(s.id); return `<button class="chip ${ui.wheelSel.has(s.id)?"on":""} ${won?"won":""}" data-act="wsel" data-sid="${s.id}" ${won?"disabled":""}>${esc(short3(s.name))}</button>`; }).join("")}</div>
     <div class="row" style="margin-top:8px"><button class="btn ghost" data-act="wall">تحديد الحاضرين</button><button class="btn ghost" data-act="wnone">إلغاء التحديد</button></div></div>
@@ -2042,7 +2047,7 @@ function drawWheel(){
 }
 function spin(){
   const L = wheelNames(); if(!L.length || ui.spinning) return;
-  const d = activeDay(); if(prizesOn(d).length>=MAX_PRIZES) return;
+  const d = wheelDay(); if(prizesOn(d).length>=MAX_PRIZES) return;
   ui.spinning = true; $('[data-act="spin"]').disabled = true;
   const idx = Math.floor(Math.random()*L.length), seg=Math.PI*2/L.length;
   const want = -Math.PI/2 - (idx+.5)*seg;
@@ -2309,12 +2314,13 @@ document.addEventListener("click", e=>{
     case "done": { const r=ensure(d,sid); r.d=!r.d; if(r.d && !r.a) r.a="p"; save(); render(); toast(r.d?"تم التسميع ✓":"أُلغي التأشير"); break; }
     case "att": { const r=ensure(ui.recDay,sid); if(b.dataset.v) r.a=b.dataset.v; else delete r.a; if(r.a!=="p") r.d=false; save(); ui.open.add(sid); render(); break; }
     case "allp": S.students.forEach(s=>{ const r=ensure(ui.recDay,s.id); if(!r.a) r.a="p"; }); save(); render(); toast("سُجّل حضور الجميع"); break;
-    case "tab": { const fromNav = !!b.closest(".navg"); if(b.dataset.k!=="coord") ui.coordOK=false; if(ui.view!=="teacher") ui.view="teacher"; ui.tab=b.dataset.k; if(ui.tab==="wheel") ui.wheelSel=null; render(); if(fromNav){ const t=$("#tab-top"); if(t) t.scrollIntoView({behavior:"smooth", block:"start"}); } break; }
+    case "tab": { const fromNav = !!b.closest(".navg"); if(b.dataset.k!=="coord") ui.coordOK=false; if(ui.view!=="teacher") ui.view="teacher"; ui.tab=b.dataset.k; if(ui.tab==="wheel"){ ui.wheelSel=null; ui.wheelDay=null; } render(); if(fromNav){ const t=$("#tab-top"); if(t) t.scrollIntoView({behavior:"smooth", block:"start"}); } break; }
     case "wsel": ui.wheelSel.has(sid)?ui.wheelSel.delete(sid):ui.wheelSel.add(sid); render(); break;
-    case "wall": { const dd=activeDay(); ui.wheelSel=new Set(S.students.filter(s=>rec(dd,s.id)?.a==="p" && !prizesOn(dd).includes(s.id)).map(s=>s.id)); render(); break; }
+    case "wday": if(!ui.spinning){ ui.wheelDay = d; ui.wheelSel = null; render(); } break;
+    case "wall": { const dd=wheelDay(); ui.wheelSel=new Set(S.students.filter(s=>rec(dd,s.id)?.a==="p" && !prizesOn(dd).includes(s.id)).map(s=>s.id)); render(); break; }
     case "wnone": ui.wheelSel=new Set(); render(); break;
     case "spin": spin(); break;
-    case "wdel": { const dd=activeDay(); S.prizes[dd]=prizesOn(dd).filter(x=>x!==sid); save(); render(); break; }
+    case "wdel": { const dd=wheelDay(); S.prizes[dd]=prizesOn(dd).filter(x=>x!==sid); save(); render(); break; }
     case "smonth": ui.stuMonth=b.dataset.k; render(); break;
     case "knm": ui.knMonth=b.dataset.k; render(); break;
     case "kn": { const k=S.knights[ui.knMonth]=S.knights[ui.knMonth]||{h:[],i:[]}; const f=b.dataset.f; k[f]=k[f]||[]; k[f]=k[f].includes(sid)?k[f].filter(x=>x!==sid):[...k[f],sid]; save(); render(); break; }
