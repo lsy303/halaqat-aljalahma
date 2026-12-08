@@ -901,6 +901,22 @@ function mirrorFor(s){
   return { sid:s.id, name:s.name, days, fees:S.fees[s.id]||{}, iqra:s.iqra||"", email:s.email||"", notes:s.notes||"", phone:s.phone||"", sphone:s.sphone||"", photo:(S.photos||{})[s.id]||"", awards:Object.fromEntries(Object.entries((S.coord||{}).awards||{}).filter(([k,o])=>o[s.id]).map(([k,o])=>[k,o[s.id]])), pv:+(S.coord||{}).prizeVal||1 };
 }
 let saveT = null, inFlight = 0, lastMirror = {}, lastTeacherJSON = "", syncState = "ok";
+/* الحفظ بالتعديلات فقط: يُرسل ما تغيّر عن آخر نسخة من الخادم (baseT/baseP)، فلا يمسح جهاز آخر ما سجّله جهاز غيره
+   (مثل جوائز القرعة من جهاز، وحضور من جهاز آخر في الوقت نفسه) */
+let baseT = null, baseP = null, missedSnap = false;
+const isMapV = v => v && typeof v === "object" && !Array.isArray(v);
+function diffOps(a, b, path = [], depth = 0, out = []){
+  for(const k of new Set([...Object.keys(a||{}), ...Object.keys(b||{})])){
+    if(k === "") continue;
+    const p = [...path, k];
+    if(!(k in b)){ out.push(new FB.FieldPath(...p), FB.deleteField()); continue; }
+    const x = a ? a[k] : undefined, y = b[k];
+    if(depth < 2 && isMapV(x) && isMapV(y)) diffOps(x, y, p, depth+1, out);
+    else if(JSON.stringify(x) !== JSON.stringify(y)) out.push(new FB.FieldPath(...p), y);
+  }
+  return out;
+}
+function setBases(data){ baseT = data ? clean(data) : null; baseP = data ? clean(publicView()) : null; }
 function setSync(st){ syncState = st; const el=$("#sync"); if(el){ el.className="sync "+st; el.innerHTML = `<i></i>${st==="ok"?"محفوظ":st==="pending"?"جاري الحفظ…":"بانتظار الاتصال"}`; } }
 function save(){ if(!teacher) return false; clearTimeout(saveT); saveT = setTimeout(flush, 450); setSync("pending"); return true; }
 async function flush(){
@@ -915,13 +931,26 @@ async function flush(){
   for(const k of (S.mirrorKeys||[])) b.delete(doc(db,"iqra",k));
   lastMirror = now; S.parentKeys = Object.keys(now); S.mirrorKeys = [];
   const t = clean(Object.assign({}, S, {ann:undefined, photos:undefined, galTop:undefined, gallery:undefined}));
+  const pub = clean(publicView());
   lastTeacherJSON = JSON.stringify(t);
-  b.set(doc(db,"teacher","data"), t);
-  b.set(doc(db,"public","main"), clean(publicView()));
+  const tRef = doc(db,"teacher","data"), pRef = doc(db,"public","main");
+  if(!baseT) b.set(tRef, t); else { const ops = diffOps(baseT, t); if(ops.length) b.update(tRef, ...ops); }
+  if(!baseP) b.set(pRef, pub); else { const ops = diffOps(baseP, pub); if(ops.length) b.update(pRef, ...ops); }
+  const prevT = baseT, prevP = baseP; baseT = t; baseP = pub;
   inFlight++;
   const slow = setTimeout(()=>{ if(inFlight) setSync("err"); }, 6000);
-  try { await b.commit(); clearTimeout(slow); inFlight--; if(!inFlight && !saveT) setSync("ok"); }
-  catch(e){ clearTimeout(slow); inFlight--; console.error(e); setSync("err"); lastMirror = {}; toast("تعذّر الحفظ، تأكد من صلاحية الحساب والاتصال"); }
+  try { await b.commit(); clearTimeout(slow); inFlight--; if(!inFlight && !saveT){ setSync("ok"); if(missedSnap) refreshTeacher(); } }
+  catch(e){ clearTimeout(slow); inFlight--; console.error(e); setSync("err"); lastMirror = {}; baseT = prevT; baseP = prevP; toast("تعذّر الحفظ، تأكد من صلاحية الحساب والاتصال"); }
+}
+function applyTeacherData(data){
+  const ann = S.ann, ph = S.photos, gt = S.galTop;
+  S = Object.assign(emptyState(), data); S.ann = ann; if(ph) S.photos = ph; S.galTop = gt; if(!S.info) S.info = defaultInfo();
+  lastTeacherJSON = JSON.stringify(data); setBases(data);
+}
+/* بعد الحفظ: إن فاتتنا نسخة من الخادم أثناء الحفظ، نجلب الأحدث ليظهر ما سجّلته الأجهزة الأخرى */
+async function refreshTeacher(){
+  missedSnap = false;
+  try { const sn = await FB.getDoc(FB.doc(FB.db,"teacher","data")); if(!sn.exists() || saveT || inFlight) return; const j = JSON.stringify(sn.data()); if(j !== lastTeacherJSON){ applyTeacherData(sn.data()); softRender(); } else setBases(sn.data()); } catch(e){ console.error(e); }
 }
 function applyPublic(p){
   if(teacher) return;
@@ -961,15 +990,16 @@ function startData(){
       const ref = doc(db,"teacher","data");
       const snap = await getDoc(ref);
       teacher = true;
-      if(snap.exists()){ const ann=S.ann, gt=S.galTop; S = Object.assign(emptyState(), snap.data()); S.ann = ann; S.galTop = gt; if(!S.info) S.info = defaultInfo(); lastTeacherJSON = JSON.stringify(snap.data()); }
-      else { const ann=S.ann, gt=S.galTop; S = emptyState(); S.ann = ann; S.galTop = gt; flush(); }
+      if(snap.exists()) applyTeacherData(snap.data());
+      else { const ann=S.ann, gt=S.galTop; S = emptyState(); S.ann = ann; S.galTop = gt; setBases(null); flush(); }
       loaded = true;
       if(migrate()) save();
       startTeacherExtras();
       unsubTeacher = onSnapshot(ref, sn=>{
-        if(!sn.exists() || sn.metadata.hasPendingWrites || saveT || inFlight) return;
-        const j = JSON.stringify(sn.data()); if(j === lastTeacherJSON) return;
-        const ann = S.ann, ph = S.photos, gt = S.galTop; S = Object.assign(emptyState(), sn.data()); S.ann = ann; S.photos = ph; S.galTop = gt; lastTeacherJSON = j; softRender();
+        if(!sn.exists()) return;
+        if(sn.metadata.hasPendingWrites || saveT || inFlight){ missedSnap = true; return; }
+        const j = JSON.stringify(sn.data()); if(j === lastTeacherJSON){ setBases(sn.data()); return; }
+        applyTeacherData(sn.data()); softRender();
       });
       if(ui.view === "login-pending"){ ui.view = "teacher"; ui.tab = "rec"; toast("أهلاً بك"); }
       render(); window.scrollTo(0,0);
@@ -3205,7 +3235,7 @@ if(!FIREBASE_CONFIG || !FIREBASE_CONFIG.apiKey || /PASTE/.test(FIREBASE_CONFIG.a
     onAuthStateChanged: A.onAuthStateChanged, signInWithEmailAndPassword: A.signInWithEmailAndPassword, signOut: A.signOut,
     sendPasswordResetEmail: A.sendPasswordResetEmail, updatePassword: A.updatePassword, reauthenticateWithCredential: A.reauthenticateWithCredential,
     EmailAuthProvider: A.EmailAuthProvider, verifyBeforeUpdateEmail: A.verifyBeforeUpdateEmail,
-    doc: F.doc, getDoc: F.getDoc, setDoc: F.setDoc, deleteDoc: F.deleteDoc, onSnapshot: F.onSnapshot, collection: F.collection, writeBatch: F.writeBatch,
+    doc: F.doc, getDoc: F.getDoc, setDoc: F.setDoc, FieldPath: F.FieldPath, deleteField: F.deleteField, deleteDoc: F.deleteDoc, onSnapshot: F.onSnapshot, collection: F.collection, writeBatch: F.writeBatch,
     query: F.query, orderBy: F.orderBy, limit: F.limit, getDocs: F.getDocs, serverTimestamp: F.serverTimestamp,
     storage: async () => { const ST = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-storage.js`); return { st: ST.getStorage(app), ref: ST.ref, uploadBytesResumable: ST.uploadBytesResumable, getDownloadURL: ST.getDownloadURL, deleteObject: ST.deleteObject }; } };
   window.dispatchEvent(new Event("fb-ready"));
