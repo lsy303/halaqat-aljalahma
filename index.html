@@ -99,6 +99,19 @@ button{cursor:pointer}
 .knights .k-head h2{font-family:var(--display);margin:0;font-size:18px;font-weight:600}
 .knights .k-head small{color:var(--navy-muted)}
 .k-empty{color:var(--navy-muted);font-size:13px}
+.kcar{display:block;height:200px;padding:16px 16px 30px;overflow:hidden;border:2px solid var(--copper);box-shadow:inset 0 0 0 4px var(--navy),inset 0 0 0 5px rgba(200,147,95,.35),0 6px 18px rgba(30,37,63,.18)}
+.kcar .ks{display:none;flex-direction:column;gap:10px;height:100%}
+.kcar .ks.on{display:flex;animation:ksIn .35s ease}
+@keyframes ksIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.kcar .k-head h2{display:flex;align-items:center;gap:6px}
+.kcar .k-head .k-lbl svg{width:18px;height:18px}
+.kcar .ks-body{display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start;overflow-y:auto;min-height:0;flex:1}
+.kchip{background:rgba(255,255,255,.08);border-radius:99px;padding:5px 11px;font-weight:600;font-size:14px;line-height:1.4}
+.kchip b{color:var(--copper);margin-inline-end:2px}
+.kchip small{color:var(--navy-muted);font-size:12px;margin-inline-start:4px}
+.kcar .dots{bottom:10px}
+.kcar .dot{background:rgba(255,255,255,.22)}
+.kcar .dot.on{background:var(--copper)}
 
 /* Roll table */
 .roll-wrap{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
@@ -1108,6 +1121,38 @@ function mast({title, sub, back}){
 const demoNote = "";
 
 /* ---------- Home ---------- */
+/* لوحة الصفحة الرئيسية المتحركة: فرسان الحفظ، الانضباط، الأخلاق، ثم من أتمّ كل مسابقة، ثم أوائل المضمار */
+function homeBoards(kk){
+  const chips = arr => `<div class="ks-body">${arr.map(x=>`<span class="kchip">${x}</span>`).join("")}</div>`;
+  const nm = id => esc(stu(id)?.name||"");
+  const slides = [];
+  const K = kk ? S.knights[kk] : null, ml = kk ? monthLong(kk) : "";
+  if(K){
+    [["h",I.book,"فرسان الحفظ"],["i",I.star,"فرسان الانضباط"],["e",I.trophy,"فرسان الأخلاق"]].forEach(([f,ic,l])=>{
+      const ids = (K[f]||[]).filter(id=>stu(id)); if(ids.length) slides.push({ic, t:l, sub:ml, body:chips(ids.map(nm))});
+    });
+  }
+  let lst = []; try { lst = gState().list || []; } catch(e){}
+  lst.filter(c => c.on !== false && (c.done||[]).length).forEach(c => {
+    slides.push({ic:I.trophy, t:"أبطال العب وتعلّم", sub:`أتمّوا ${esc(String(c.name||"").trim()||"المسابقة")}`, body:chips(c.done.map((x,i)=>`<b class="num">${i+1}</b> ${esc(x.n)}`))});
+  });
+  const mb = S.madmar;
+  if(mb && mb.wk === mdWeek() && (mb.list||[]).length){
+    slides.push({ic:I.star, t:"أوائل مضمار الأصالة", sub:"هذا الأسبوع", body:chips(mb.list.slice(0,5).map((x,i)=>`<b class="num">${i+1}</b> ${esc(x.n)} <small class="num">${x.p}</small>`))});
+  }
+  if(!slides.length) slides.push({ic:I.star, t:"فرسان الشهر", sub:"", body:`<div class="k-empty">يُعلن آخر الشهر.</div>`});
+  const N = slides.length; ui.kslide = ((ui.kslide||0) % N + N) % N;
+  return `<section class="knights kcar" id="kcar" data-n="${N}" aria-roledescription="carousel">
+    ${slides.map((s,i)=>`<div class="ks ${i===ui.kslide?"on":""}" role="group" aria-label="${s.t}"><div class="k-head"><h2><span class="k-lbl">${s.ic}</span> ${s.t}</h2><small>${s.sub}</small></div>${s.body}</div>`).join("")}
+    ${N>1?`<div class="dots">${slides.map((s,i)=>`<button class="dot ${i===ui.kslide?"on":""}" data-act="kdot" data-d="${i}" aria-label="${s.t}"></button>`).join("")}</div>`:""}
+  </section>`;
+}
+function kcarShow(n){ const c = $("#kcar"); if(!c) return; const N = +c.dataset.n; ui.kslide = ((n%N)+N)%N;
+  c.querySelectorAll(".ks").forEach((el,i)=>el.classList.toggle("on", i===ui.kslide)); c.querySelectorAll(".dot").forEach((el,i)=>el.classList.toggle("on", i===ui.kslide)); }
+let kPause = 0, kTx = null;
+setInterval(()=>{ const c = $("#kcar"); if(!c || +c.dataset.n<2 || Date.now()<kPause || document.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches) return; kcarShow((ui.kslide||0)+1); }, 5000);
+document.addEventListener("touchstart", e=>{ if(e.target.closest && e.target.closest("#kcar")){ kTx = e.touches[0].clientX; kPause = Date.now()+10000; } }, {passive:true});
+document.addEventListener("touchend", e=>{ if(kTx===null) return; const dx = e.changedTouches[0].clientX - kTx; kTx = null; if(Math.abs(dx)>40){ kcarShow((ui.kslide||0) + (dx>0?1:-1)); kPause = Date.now()+10000; } }, {passive:true});
 function vacBanner(){
   const v = offList().filter(o=>o.b>=TODAY && offSessDays(o).some(d=>d>=TODAY)).sort((x,y)=>x.a.localeCompare(y.a))[0];
   if(!v) return "";
@@ -1138,11 +1183,7 @@ function renderHome(){
   const kKeys = Object.keys(S.knights).filter(k=>(S.knights[k].h||[]).length||(S.knights[k].i||[]).length||(S.knights[k].e||[]).length).sort();
   const kk = kKeys[kKeys.length-1];
   const names = ids => (ids||[]).map(id=>`<span>${esc(stu(id)?.name||"")}</span>`).join("") || `<span class="k-empty">—</span>`;
-  const knHtml = `<section class="knights">
-    <div class="k-head"><h2>فرسان الشهر</h2><small>${kk?monthLong(kk):""}</small></div>
-    ${kk?`<div class="k"><div class="k-lbl">${I.book} فارس الحفظ</div><div class="k-names">${names(S.knights[kk].h)}</div></div>
-    <div class="k"><div class="k-lbl">${I.star} فارس الانضباط</div><div class="k-names">${names(S.knights[kk].i)}</div></div>${(S.knights[kk].e||[]).length?`<div class="k"><div class="k-lbl">${I.trophy} فارس الأخلاق</div><div class="k-names">${names(S.knights[kk].e)}</div></div>`:""}`:`<div class="k-empty" style="grid-column:1/-1">يُعلن آخر الشهر.</div>`}
-  </section>`;
+  const knHtml = homeBoards(kk);
 
   const rows = S.students.map((s,ix)=>{
     const cells = days.map(d=>{
@@ -2406,6 +2447,7 @@ document.addEventListener("click", e=>{
       if(i<arr.length){ arr.splice(i,1); if(!arr.length) delete r[k]; else r[k]=arr.length===1?arr[0]:arr; save(); } else if(ui.slots[key]) ui.slots[key]--;
       ui.open.add(sid); render(); break; }
     case "car": carShow(ui.slide + (+d)); carPause = Date.now()+12000; break;
+    case "kdot": kcarShow(+d); kPause = Date.now()+10000; break;
     case "car-go": carShow(+b.dataset.i); carPause = Date.now()+12000; break;
     case "tcyc": { const tid=b.dataset.tid; S.tatt=S.tatt||{}; const m=S.tatt[d]=S.tatt[d]||{}; const n = !m[tid]?"p":m[tid]==="p"?"a":""; if(n) m[tid]=n; else delete m[tid]; save(); render(); break; }
     case "t-del": ui.delTid=b.dataset.tid; render(); break;
@@ -2671,15 +2713,20 @@ function gRank(rows){
   });
 }
 function gPublishBoard(){
-  if(!teacher) return;
+  if(!teacher || !gPlay) return;
   let ch = false;
   const mb = mdBoard();
   if(JSON.stringify(mb) !== JSON.stringify(S.madmar||null)){ S.madmar = mb; ch = true; }
   if(!S.game || !Array.isArray(S.game.list)){ if(ch) save(); return; }
   for(const c of S.game.list){
-    if(!c.showBoard) continue;
-    const board = gRank(gRows(gcfg(c.id))).slice(0, 20).map(r => ({ id:r.s.id, n:gShortName(r.s.name), d:r.st.done, s:r.st.stars, f:r.st.all ? 1 : 0 }));
-    if(JSON.stringify(board) !== JSON.stringify(c.board||[])){ c.board = board; ch = true; }
+    const rows = gRows(gcfg(c.id));
+    if(c.showBoard){
+      const board = gRank(rows).slice(0, 20).map(r => ({ id:r.s.id, n:gShortName(r.s.name), d:r.st.done, s:r.st.stars, f:r.st.all ? 1 : 0 }));
+      if(JSON.stringify(board) !== JSON.stringify(c.board||[])){ c.board = board; ch = true; }
+    }
+    /* من أتمّ المسابقة، بترتيب الإنهاء: يظهر في لوحة الصفحة الرئيسية */
+    const done = c.on === false ? [] : rows.filter(r => r.st.all).sort((a,b) => (a.t1||Infinity) - (b.t1||Infinity)).slice(0, 40).map(r => ({ id:r.s.id, n:gShortName(r.s.name) }));
+    if(JSON.stringify(done) !== JSON.stringify(c.done||[])){ c.done = done; ch = true; }
   }
   if(ch) save();
 }
