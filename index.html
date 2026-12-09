@@ -934,9 +934,9 @@ let loaded = false, annLoaded = false, teacher = false, fbOK = true;
 const clean = o => JSON.parse(JSON.stringify(o, (k,v)=> v===undefined ? undefined : v));
 function publicView(){
   const days = {};
-  for(const [d,m] of Object.entries(S.days)) for(const [sid,r] of Object.entries(m||{})){
-    if(r && (r.a || r.d)){ (days[d] = days[d]||{})[sid] = Object.assign({}, r.a?{a:r.a}:{}, r.d?{d:true}:{}); }
-  }
+  for(const [d,m] of Object.entries(S.days)){ days[d] = {}; for(const [sid,r] of Object.entries(m||{})){
+    if(r && (r.a || r.d)){ days[d][sid] = Object.assign({}, r.a?{a:r.a}:{}, r.d?{d:true}:{}); }
+  } }
   return { students: S.students.map(({id,name})=>({id,name})), days, prizes:S.prizes, knights:S.knights, info:S.info, game:S.game||null, madmar:S.madmar||null };
 }
 function mirrorFor(s){
@@ -964,14 +964,14 @@ function setBases(data){ baseT = data ? clean(data) : null; baseP = data ? clean
 function setSync(st){ syncState = st; const el=$("#sync"); if(el){ el.className="sync "+st; el.innerHTML = `<i></i>${st==="ok"?"محفوظ":st==="pending"?"جاري الحفظ…":"بانتظار الاتصال"}`; } }
 function save(){ if(!teacher) return false; clearTimeout(saveT); saveT = setTimeout(flush, 450); setSync("pending"); return true; }
 async function flush(){
-  if(teacher && !photosLoaded){ saveT = setTimeout(flush, 400); return; }
+  if(teacher && (!photosLoaded || recovering)){ saveT = setTimeout(flush, 400); return; }
   saveT = null;
   const {db, doc, writeBatch} = FB;
   const b = writeBatch(db);
   const now = {}, groups = {};
   for(const s of S.students){ const p = normPhone(s.phone); if(!/^\d{8,12}$/.test(p)) continue; (groups[p] = groups[p]||{})[s.id] = clean(mirrorFor(s)); }
-  for(const [p,g] of Object.entries(groups)){ const m = {students:g}, j = JSON.stringify(m); now[p] = j; if(lastMirror[p] !== j) b.set(doc(db,"parents",p), m); }
-  for(const k of new Set([...(S.parentKeys||[]), ...Object.keys(lastMirror)])) if(!(k in now)) b.delete(doc(db,"parents",k));
+  for(const [p,g] of Object.entries(groups)){ const m = {students:g}, j = JSON.stringify(m); now[p] = j; if(lastMirror[p] !== j && !keepMirrors) b.set(doc(db,"parents",p), m); }
+  if(!keepMirrors) for(const k of new Set([...(S.parentKeys||[]), ...Object.keys(lastMirror)])) if(!(k in now)) b.delete(doc(db,"parents",k));
   for(const k of (S.mirrorKeys||[])) b.delete(doc(db,"iqra",k));
   lastMirror = now; S.parentKeys = Object.keys(now); S.mirrorKeys = [];
   const t = clean(Object.assign({}, S, {ann:undefined, photos:undefined, galTop:undefined, gallery:undefined}));
@@ -985,6 +985,44 @@ async function flush(){
   const slow = setTimeout(()=>{ if(inFlight) setSync("err"); }, 6000);
   try { await b.commit(); clearTimeout(slow); inFlight--; if(!inFlight && !saveT){ setSync("ok"); if(missedSnap) refreshTeacher(); } }
   catch(e){ clearTimeout(slow); inFlight--; console.error(e); setSync("err"); lastMirror = {}; baseT = prevT; baseP = prevP; toast("تعذّر الحفظ، تأكد من صلاحية الحساب والاتصال"); }
+}
+/* استرجاع السجل اليومي: ملفات أولياء الأمور (parents/{رقم}) تحفظ نسخة من سجل كل طالب.
+   عند فتح حساب المعلم تُقارن بها، ويُعاد أي سجل موجود فيها ومفقود من سجل المعلم (لا يُستبدل شيء موجود).
+   الحفظ ينتظر حتى تنتهي المقارنة، حتى لا تُكتب ملفات أولياء الأمور قبل استرجاع ما فيها. */
+let recovering = false, keepMirrors = false;
+async function recoverDays(){
+  recovering = true;
+  const found = []; let checked = 0;
+  try{
+    const nums = [...new Set(S.students.map(s => normPhone(s.phone)).filter(p => /^\d{8,12}$/.test(p)))];
+    const snaps = await Promise.all(nums.map(n => FB.getDoc(FB.doc(FB.db,"parents",n)).catch(() => null)));
+    for(const sn of snaps){
+      if(!sn || !sn.exists()) continue; checked++;
+      for(const [sid, m] of Object.entries(sn.data().students || {})){
+        if(!stu(sid) || !m || !m.days) continue;
+        for(const [d, r] of Object.entries(m.days)){
+          if(!r || typeof r !== "object" || !Object.keys(r).length) continue;
+          const cur = (S.days[d] || {})[sid];
+          if(cur && Object.keys(cur).length) continue;
+          found.push([d, sid, r]);
+        }
+      }
+    }
+  }catch(e){ console.error(e); }
+  if(!found.length){ recovering = false; return; }
+  /* عرض ما وُجد قبل الاسترجاع، والحفظ متوقف حتى يقرر المعلم */
+  const by = {}; found.forEach(([d,sid,r]) => { (by[d] = by[d] || []).push([sid,r]); });
+  const rows = Object.keys(by).sort().map(d => { const L = by[d], p = L.filter(([,r])=>r.a==="p").length, ab = L.filter(([,r])=>r.a==="a").length, rc = L.filter(([,r])=>r.d).length;
+    return `<div class="kv"><span class="num">${DAY[parse(d).getDay()]} ${dShort(d)}</span><span class="num" style="flex:1;text-align:start;color:var(--muted);font-size:13px">${L.length} طالب · حضر ${p} · غاب ${ab} · سمّع ${rc}</span></div>`; }).join("");
+  $("#modal").innerHTML = `<div class="modal"><div class="dlg" role="dialog" aria-modal="true">
+    <h3>سجلات مفقودة وُجدت في ملفات أولياء الأمور</h3>
+    <p style="margin:0;font-size:13.5px">هذه سجلات موجودة في ملفات أولياء الأمور وغير موجودة في سجل المعلم. الاسترجاع يضيفها فقط ولا يغيّر أي سجل موجود.</p>
+    <div style="display:flex;flex-direction:column;gap:2px">${rows}</div>
+    <div class="row"><button class="btn pri" id="rc-yes" style="flex:1">استرجاع (${found.length} سجل)</button><button class="btn ghost" id="rc-no">ليس الآن</button></div>
+  </div></div>`;
+  $("#rc-yes").onclick = () => { found.forEach(([d,sid,r]) => { (S.days[d] = S.days[d] || {})[sid] = r; }); recovering = false; closeModal(); save(); render(); toast(`استُرجع ${found.length} سجل`); };
+  /* عند التأجيل لا تُكتب ملفات أولياء الأمور في هذه الجلسة، حتى تبقى النسخة الاحتياطية كما هي */
+  $("#rc-no").onclick = () => { keepMirrors = true; recovering = false; closeModal(); };
 }
 function applyTeacherData(data){
   const ann = S.ann, ph = S.photos, gt = S.galTop;
@@ -1034,7 +1072,7 @@ function startData(){
       const ref = doc(db,"teacher","data");
       const snap = await getDoc(ref);
       teacher = true;
-      if(snap.exists()) applyTeacherData(snap.data());
+      if(snap.exists()){ applyTeacherData(snap.data()); recoverDays(); }
       else { const ann=S.ann, gt=S.galTop; S = emptyState(); S.ann = ann; S.galTop = gt; setBases(null); flush(); }
       loaded = true;
       if(migrate()) save();
