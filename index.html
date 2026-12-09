@@ -574,6 +574,7 @@ body.pdfmode .rep-tbl,body.pdfmode .co-aw{min-width:0}
 .gcard .gc-pick::-webkit-scrollbar{display:none}
 .gcard .gc-chip{flex:none;white-space:nowrap;border:1px solid rgba(255,247,232,.4);background:transparent;color:#FFF7E8;border-radius:99px;padding:7px 14px;font-weight:600;font-size:13.5px;font-family:inherit;cursor:pointer}
 .gcard .gc-chip.on{background:#F6B93B;border-color:#F6B93B;color:#123A4C}
+.gt-pane{align-self:flex-start;margin-top:-2px}
 /* نسخة مضغوطة: التركيز على نتائج الطالب */
 .gcard{padding:12px 14px;gap:9px}
 .gcard h2{font-size:21px}
@@ -3147,13 +3148,7 @@ function tabGame(){
       <label class="gt-field"><span>الفائدة <small>تظهر بعد الإجابة الصحيحة</small></span><textarea class="inp autogrow" rows="1" id="gq-f-${q.id}" data-gq="fact" data-qid="${q.id}">${esc(q.fact||"")}</textarea></label>
       <div class="acts"><div class="row" style="gap:6px"><button class="btn sm" data-ga="q-up" data-qid="${q.id}" ${i===0?"disabled":""}>تقديم</button><button class="btn sm" data-ga="q-down" data-qid="${q.id}" ${i===G.qs.length-1?"disabled":""}>تأخير</button></div><button class="btn sm" style="color:var(--bad)" data-ga="q-del" data-qid="${q.id}">حذف السؤال</button></div>
     </div></details>`).join("");
-  return `${mdTeacherCard()}<div class="card gt-card">
-    <div class="sec-h" style="margin:0"><h2>المسابقات (${LST.length})</h2><small>كل مسابقة تبقى محفوظة بأسئلتها ونتائجها</small></div>
-    <div class="gt-comps">${LST.map(c => `<button class="${c.id===g.id?"on":""}" data-ga="c-sel" data-cid="${c.id}">${esc(String(c.name||"").trim()||"مسابقة بلا اسم")}<small>${toArN((c.qs||[]).length)} سؤال${c.on===false?" · متوقفة":""}</small></button>`).join("")}</div>
-    <div><button class="add-btn" data-ga="c-add">${I.plus} إضافة مسابقة جديدة</button></div>
-    <span class="muted" style="font-size:12.5px">إضافة مسابقة جديدة لا تحذف القديمة ولا نتائجها، ويستطيع الطالب الجديد حل جميع المسابقات المفتوحة.</span>
-  </div>
-  <div class="card gt-card">
+  const CS = `<div class="card gt-card">
     <div class="sec-h" style="margin:0"><h2>إعدادات المسابقة</h2><small>${esc(G.name)}</small></div>
     <label class="gt-field"><span>اسم المسابقة <small>يظهر على الزر والعنوان والشهادة</small></span><input class="inp" id="g-name" maxlength="40" placeholder="اسم المسابقة" value="${esc(g.name||"")}" data-gt="name"></label>
     <label class="gt-field"><span>موضوع المسابقة <small>يظهر في نص الشهادة، مثل: السيرة النبوية</small></span><input class="inp" id="g-topic" maxlength="60" placeholder="اختياري" value="${esc(g.topic||"")}" data-gt="topic"></label>
@@ -3161,17 +3156,20 @@ function tabGame(){
     ${G.mode==="daily"?`<label class="gt-field"><span>تاريخ فتح المحطة الأولى <small>تُفتح بعدها محطة كل يوم</small></span><input class="inp" type="date" id="g-start" value="${esc(G.start)}" data-gt="start"></label>`:""}
     <label class="chk"><input type="checkbox" id="g-on" data-gt="on" ${G.on?"checked":""}> إظهار المسابقة للطلاب</label>
     <label class="chk"><input type="checkbox" id="g-board" data-gt="board" ${G.showBoard?"checked":""}> إظهار لوحة الأبطال للطلاب (الاسم الأول واسم الأب فقط)</label>
+    ${LST.length < 2 ? "" : gUI.confirmNew ? `<div class="gt-confirm"><b>حذف مسابقة «${esc(G.name)}» من القائمة؟</b><span style="font-size:13px">تختفي من صفحات الطلاب. لإخفائها مؤقتاً يكفي إلغاء خيار «إظهار المسابقة للطلاب».</span><div class="row"><button class="btn" style="color:var(--bad)" data-ga="new-yes">نعم، احذفها</button><button class="btn ghost" data-ga="new-no">إلغاء</button></div></div>`
+      : `<div><button class="btn sm ghost" style="color:var(--bad)" data-ga="new">حذف هذه المسابقة</button></div>`}
   </div>
-  <div class="card gt-card">
+  `;
+  const CR = `<div class="card gt-card">
     <div class="sec-h" style="margin:0"><h2>تقدّم الطلاب</h2><small>${esc(G.name)}</small></div>
     <div class="gt-sum"><div><b class="num">${started}</b><span>بدأوا الرحلة</span></div><div><b class="num">${finished}</b><span>أتمّوا الرحلة</span></div><div><b class="num">${G.qs.length}</b><span>محطة</span></div><div><b class="num">${totStars}</b><span>مجموع النجوم</span></div></div>
     ${tbl}
     ${hard.length?`<div class="gt-field"><span>الأسئلة الأكثر خطأً <small>تحتاج إلى مراجعة في الحلقة</small></span><ul class="gt-hard">${hard.map(x=>`<li><span>${x.i+1}. ${esc(x.q.q)}</span><b class="num">${x.m} خطأ</b></li>`).join("")}</ul></div>`:""}
     <span class="muted" style="font-size:12.5px">الترتيب: من أتمّ الرحلة أولاً، ثم الأكثر محطات، ثم الأكثر نجوماً.</span>
-    ${LST.length < 2 ? "" : gUI.confirmNew ? `<div class="gt-confirm"><b>حذف مسابقة «${esc(G.name)}» من القائمة؟</b><span style="font-size:13px">تختفي من صفحات الطلاب. لإخفائها مؤقتاً يكفي إلغاء خيار «إظهار المسابقة للطلاب».</span><div class="row"><button class="btn" style="color:var(--bad)" data-ga="new-yes">نعم، احذفها</button><button class="btn ghost" data-ga="new-no">إلغاء</button></div></div>`
-      : `<div><button class="btn sm ghost" style="color:var(--bad)" data-ga="new">حذف هذه المسابقة</button></div>`}
+
   </div>
-  <div class="card gt-card">
+  `;
+  const CQ = `<div class="card gt-card">
     <div class="sec-h" style="margin:0"><h2>الأسئلة (${G.qs.length})</h2><small>كل سؤال محطة</small></div>
     <span class="muted" style="font-size:12.5px">التعديل يُحفظ مباشرة ويظهر للطلاب. لمسابقة بأسئلة مختلفة أضف مسابقة جديدة بدل استبدال أسئلة هذه، حتى تبقى نتائجها محفوظة.</span>
     <div class="row"><button class="btn pri" data-ga="bulk-open">${gUI.bulk?"إغلاق الإدخال السريع":"إدخال الأسئلة دفعة واحدة"}</button><button class="btn" data-ga="bulk-copy">نسخ الأسئلة الحالية</button></div>
@@ -3179,6 +3177,13 @@ function tabGame(){
     ${qList || `<div class="demo">لا توجد أسئلة بعد، ولن تظهر المسابقة للطلاب حتى تُضاف أسئلتها.</div>`}
     <div class="row" style="justify-content:space-between"><button class="add-btn" data-ga="q-add">${I.plus} سؤال جديد</button>${!G.qs.length?`<button class="btn sm ghost" data-ga="q-reset">استخدام أسئلة «${G_FIRST}»</button>`:""}</div>
   </div>`;
+  const V = gUI.view === "madmar" ? "madmar" : g.id, P = ["res","qs","set"].includes(gUI.pane) ? gUI.pane : "res";
+  const top = `<div class="card gt-card"><div class="sec-h" style="margin:0"><h2>العب وتعلّم</h2><small>اختر اللعبة</small></div>
+    <div class="gt-comps"><button class="${V==="madmar"?"on":""}" data-ga="g-view" data-v="madmar">مضمار الأصالة<small>نقاط الطلاب</small></button>${LST.map(c => `<button class="${V!=="madmar"&&c.id===g.id?"on":""}" data-ga="c-sel" data-cid="${c.id}">${esc(String(c.name||"").trim()||"مسابقة بلا اسم")}<small>${toArN((c.qs||[]).length)} سؤال${c.on===false?" · متوقفة":""}</small></button>`).join("")}</div>
+    <div><button class="add-btn" data-ga="c-add">${I.plus} إضافة مسابقة جديدة</button></div></div>`;
+  if(V === "madmar") return top + mdTeacherCard();
+  const sub = `<div class="seg gt-pane">${[["res","النتائج"],["qs","الأسئلة"],["set","الإعدادات"]].map(([k,l])=>`<button class="${P===k?"on":""}" data-ga="g-pane" data-v="${k}">${l}</button>`).join("")}</div>`;
+  return top + sub + (P === "res" ? CR : P === "qs" ? CQ : CS);
 }
 function gBulkPanel(G){
   const ex = "ما أعظم ما أمر الله به عباده؟ | التوحيد | إفراد الله بالعبادة | التوحيد أن نعبد الله وحده لا شريك له.\nمن نبيّك؟ | محمد";
@@ -3247,12 +3252,14 @@ document.addEventListener("click", e => {
   if(a === "md-retry"){ const s = stu(sid); if(s){ gLoad(mdKey(normPhone(s.phone), sid), true); render(); } return; }
   if(a === "retry"){ const s = stu(sid); if(s){ gLoad(gKey(normPhone(s.phone), sid, gcfg(cid)), true); render(); } return; }
   if(!teacher) return;
+  if(a === "g-view"){ gUI.view = "madmar"; render(); return; }
+  if(a === "g-pane"){ gUI.pane = b.dataset.v; render(); return; }
   if(a === "md-view"){ gUI.mdView = b.dataset.v === "all" ? "all" : "wk"; render(); return; }
-  if(a === "c-sel"){ const st = gState(); S.game = st; st.sel = cid; gUI.open = null; gUI.bulk = false; gUI.bulkErr = []; gUI.confirmNew = false; save(); render(); return; }
+  if(a === "c-sel"){ gUI.view = cid; const st = gState(); S.game = st; st.sel = cid; gUI.open = null; gUI.bulk = false; gUI.bulkErr = []; gUI.confirmNew = false; save(); render(); return; }
   if(a === "c-add"){
     const st = gState(); S.game = st;
     const c = { id: "c" + Date.now().toString(36), name: "مسابقة جديدة " + gNumAr(st.list.length + 1), topic: "", on: true, mode: "seq", start: TODAY, showBoard: false, board: [], qs: [] };
-    st.list.push(c); st.sel = c.id; gUI.open = null; gUI.bulk = true; gUI.bulkText = ""; gUI.bulkErr = []; gUI.bulkMode = "replace"; gUI.confirmNew = false;
+    st.list.push(c); st.sel = c.id; gUI.view = c.id; gUI.pane = "qs"; gUI.open = null; gUI.bulk = true; gUI.bulkText = ""; gUI.bulkErr = []; gUI.bulkMode = "replace"; gUI.confirmNew = false;
     save(); render(); const el = $("#g-name"); if(el){ el.focus(); el.select(); } toast("أُضيفت مسابقة جديدة، اكتب اسمها وأسئلتها"); return;
   }
   const g = gTeacherGame();
