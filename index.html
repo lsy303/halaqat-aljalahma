@@ -579,6 +579,7 @@ body.pdfmode .rep-tbl,body.pdfmode .co-aw{min-width:0}
 .gcard h2{font-size:21px}
 .gcard > .gc-top{padding-bottom:7px}
 .gcard > .gc-top .gc-sub{font-size:12px}
+.gcard > .gc-top > div{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px}
 .gcard .gc-pickw > .gc-sub{display:none}
 .gcard .gc-chip{padding:5px 12px;font-size:12.5px}
 .gcard .gc-item{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 10px;padding:9px 12px;border-radius:12px;border-inline-start-width:4px;box-shadow:none}
@@ -2830,7 +2831,7 @@ function gameCard(s){
   const shown = ents.filter(vis);
   const items = shown.map(e => e.html).join("") || `<p class="gc-note">اختر لعبة من الأعلى لعرضها.</p>`;
   const note = teacher && !hasNum ? `<p class="gc-note">لن يتمكن الطالب من اللعب حتى يُسجَّل رقم هاتف ولي الأمر.</p>` : "";
-  return `<section class="gcard" aria-label="العب وتعلّم"><div class="gc-top"><div><h2>العب وتعلّم</h2><p class="gc-sub">مسابقات وألعاب تتعلّم منها، ونقاطها مستقلة عن نقاط الحلقة</p></div></div>${bar}${items}${note}</section>`;
+  return `<section class="gcard" aria-label="العب وتعلّم"><div class="gc-top"><div><h2>العب وتعلّم</h2><p class="gc-sub">النقاط منفصلة عن نقاط الحلقة</p></div></div>${bar}${items}${note}</section>`;
 }
 
 /* ---- the game layer ---- */
