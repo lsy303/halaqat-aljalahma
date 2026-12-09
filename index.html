@@ -574,6 +574,26 @@ body.pdfmode .rep-tbl,body.pdfmode .co-aw{min-width:0}
 .gcard .gc-pick::-webkit-scrollbar{display:none}
 .gcard .gc-chip{flex:none;white-space:nowrap;border:1px solid rgba(255,247,232,.4);background:transparent;color:#FFF7E8;border-radius:99px;padding:7px 14px;font-weight:600;font-size:13.5px;font-family:inherit;cursor:pointer}
 .gcard .gc-chip.on{background:#F6B93B;border-color:#F6B93B;color:#123A4C}
+/* نسخة مضغوطة: التركيز على نتائج الطالب */
+.gcard{padding:12px 14px;gap:9px}
+.gcard h2{font-size:21px}
+.gcard > .gc-top{padding-bottom:7px}
+.gcard > .gc-top .gc-sub{font-size:12px}
+.gcard .gc-pickw > .gc-sub{display:none}
+.gcard .gc-chip{padding:5px 12px;font-size:12.5px}
+.gcard .gc-item{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 10px;padding:9px 12px;border-radius:12px;border-inline-start-width:4px;box-shadow:none}
+.gcard .gc-item > .gc-top, .gcard .gc-item > .gc-bar{grid-column:1/-1}
+.gcard .gc-item h3{font-size:15px}
+.gcard .gc-item .gc-sub{font-size:12px}
+.gcard .gc-item .gc-stars{font-size:13.5px}
+.gcard .gc-item .gc-stars svg{width:15px;height:15px}
+.gcard .gc-item .gc-bar{height:6px;display:flex}
+.gcard .gc-item .gc-note{font-size:12.5px}
+.gcard .gc-item .gc-row{justify-content:flex-end;gap:6px}
+.gcard .gc-item .gc-go{font-size:13.5px;padding:6px 13px;border-radius:10px;box-shadow:0 3px 0 #C24E35}
+.gcard .gc-item .gc-ghost{font-size:13px;padding:5px 11px;border-radius:10px}
+.gcard .gc-done{font-size:11.5px;padding:2px 9px}
+.gcard::after{display:none}
 .gcard h3{margin:0;font-size:17px;font-weight:700;color:#FFF7E8;line-height:1.4}
 .gcard h2{margin:0;font-family:"Lalezar",var(--title);font-weight:400;font-size:26px;line-height:1.2;color:#F6B93B}
 .gcard .gc-sub{font-size:13px;color:#F3D9A4;margin:0}
@@ -2777,7 +2797,7 @@ function mdItem(s, num, hasNum){
 const G_STAR = fill => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.6L12 17.6l-5.9 3.1 1.2-6.6L2.5 9.5l6.6-.9z" fill="${fill}" stroke="#B9851A" stroke-width="1" stroke-linejoin="round"/></svg>`;
 /* وقت إضافة المسابقة من رقمها (c + الوقت بنظام 36)، والمسابقة الأولى قديمة */
 function gCreated(id){ const n = parseInt(String(id||"").slice(1), 36); return id && String(id).length > 4 && isFinite(n) ? n : 0; }
-const MD_SINCE = new Date(2026, 11, 8).getTime();
+const MD_SINCE = new Date(2026, 11, 10).getTime();
 function gameCard(s){
   const comps = gState().list.map(c => gcfg(c.id)).filter(G => G.qs.length && (teacher || G.on));
   const num = normPhone(s.phone), hasNum = /^\d{8,12}$/.test(num);
