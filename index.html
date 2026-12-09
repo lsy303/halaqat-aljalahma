@@ -565,7 +565,15 @@ body.pdfmode .rep-tbl,body.pdfmode .co-aw{min-width:0}
 .gt-comps button small{font-weight:400;font-size:12px;color:var(--muted)}
 .gt-comps button.on{background:var(--navy);border-color:var(--navy);color:var(--navy-ink)}
 .gt-comps button.on small{color:var(--navy-ink);opacity:.8}
-.gcard .gc-item{position:relative;z-index:1;display:flex;flex-direction:column;gap:8px;border-top:1px solid rgba(255,247,232,.18);padding-top:12px}
+.gcard .gc-item{position:relative;z-index:1;display:flex;flex-direction:column;gap:9px;background:#18495E;border:1.5px solid rgba(246,185,59,.45);border-inline-start:5px solid #F6B93B;border-radius:14px;padding:14px;box-shadow:0 4px 0 rgba(0,0,0,.18)}
+.gcard .gc-item.gc-md{border-color:rgba(238,106,77,.5);border-inline-start-color:#EE6A4D}
+.gcard > .gc-top{padding-bottom:10px;margin-bottom:2px;border-bottom:1px solid rgba(255,247,232,.18)}
+.gcard{gap:12px}
+.gcard .gc-pickw{position:relative;z-index:1;display:flex;flex-direction:column;gap:6px}
+.gcard .gc-pick{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.gcard .gc-pick::-webkit-scrollbar{display:none}
+.gcard .gc-chip{flex:none;white-space:nowrap;border:1px solid rgba(255,247,232,.4);background:transparent;color:#FFF7E8;border-radius:99px;padding:7px 14px;font-weight:600;font-size:13.5px;font-family:inherit;cursor:pointer}
+.gcard .gc-chip.on{background:#F6B93B;border-color:#F6B93B;color:#123A4C}
 .gcard h3{margin:0;font-size:17px;font-weight:700;color:#FFF7E8;line-height:1.4}
 .gcard h2{margin:0;font-family:"Lalezar",var(--title);font-weight:400;font-size:26px;line-height:1.2;color:#F6B93B}
 .gcard .gc-sub{font-size:13px;color:#F3D9A4;margin:0}
@@ -2759,7 +2767,7 @@ function mdItem(s, num, hasNum){
   else if(loading) acts = `<p class="gc-note">جاري تحميل التقدّم…</p>`;
   else if(err) acts = `<button class="gc-ghost" data-ga="md-retry" data-sid="${s.id}">تعذّر التحميل، إعادة المحاولة</button>`;
   else acts = `<button class="gc-go" data-ga="madmar" data-sid="${s.id}">${pts ? "ادخل المضمار" : "ابدأ اللعب"}</button>`;
-  return `<div class="gc-item"><div class="gc-top"><div><h3>مضمار الأصالة</h3><p class="gc-sub">سباق الخيل والهجن، ومقناص الصقور، ومطاردة السلق</p></div>
+  return `<div class="gc-item gc-md"><div class="gc-top"><div><h3>مضمار الأصالة</h3><p class="gc-sub">سباق الخيل والهجن، ومقناص الصقور، ومطاردة السلق</p></div>
     <span class="gc-stars">${G_STAR("#F6B93B")}<span class="num">${toArN(pts)}</span></span></div>
     <div class="gc-bar" aria-hidden="true"><i style="width:${pct}%"></i></div>
     <p class="gc-note">المستوى ${toArN(L)} من ${toArN(MD_MAX)}${wp ? ` · ${toArN(wp)} نقطة هذا الأسبوع` : ""}</p><div class="gc-row">${acts}</div></div>`;
@@ -2767,11 +2775,14 @@ function mdItem(s, num, hasNum){
 
 /* ---- the card on the student page ---- */
 const G_STAR = fill => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.6L12 17.6l-5.9 3.1 1.2-6.6L2.5 9.5l6.6-.9z" fill="${fill}" stroke="#B9851A" stroke-width="1" stroke-linejoin="round"/></svg>`;
+/* وقت إضافة المسابقة من رقمها (c + الوقت بنظام 36)، والمسابقة الأولى قديمة */
+function gCreated(id){ const n = parseInt(String(id||"").slice(1), 36); return id && String(id).length > 4 && isFinite(n) ? n : 0; }
+const MD_SINCE = new Date(2026, 11, 8).getTime();
 function gameCard(s){
   const comps = gState().list.map(c => gcfg(c.id)).filter(G => G.qs.length && (teacher || G.on));
   const num = normPhone(s.phone), hasNum = /^\d{8,12}$/.test(num);
   if(!hasNum && !teacher) return "";
-  const items = comps.map(G => {
+  const ents = comps.map(G => {
     let p = null, loading = false;
     if(teacher) p = gProg(gPlayFor(s.id, G), G);
     else { const c = gLoad(gKey(num, s.id, G)); loading = c.state === "loading"; p = c.state === "ok" ? gProg(c.d, G) : null; }
@@ -2784,11 +2795,22 @@ function gameCard(s){
     else if(loading) acts = `<p class="gc-note">جاري تحميل التقدّم…</p>`;
     else if(!p) acts = `<button class="gc-ghost" data-ga="retry" ${da}>تعذّر التحميل، إعادة المحاولة</button>`;
     else acts = `<button class="gc-go" data-ga="open" ${da}>${st.all ? "ادخل الميدان" : st.done ? "تابع الرحلة" : "ابدأ الرحلة"}</button>${st.all?`<button class="gc-ghost" data-ga="cert" ${da}>عرض الشهادة</button>`:""}`;
-    return `<div class="gc-item"><div class="gc-top"><div><h3>${esc(G.name)}</h3><p class="gc-sub">${toArN(G.qs.length)} محطة · ${G_MODES[G.mode][0]}${!G.on?" · متوقفة للطلاب":""}</p></div>
-      ${st?`<span class="gc-stars">${G_STAR("#F6B93B")}<span class="num">${toArN(st.stars)}</span></span>`:""}</div>${bar}<div class="gc-row">${acts}</div></div>`;
-  }).join("") + mdItem(s, num, hasNum);
+    return { key:G.id, name:G.name, t:gCreated(G.id), done:!!(st && st.all), html:`<div class="gc-item"><div class="gc-top"><div><h3>${esc(G.name)}</h3><p class="gc-sub">${toArN(G.qs.length)} محطة · ${G_MODES[G.mode][0]}${!G.on?" · متوقفة للطلاب":""}</p></div>
+      ${st?`<span class="gc-stars">${G_STAR("#F6B93B")}<span class="num">${toArN(st.stars)}</span></span>`:""}</div>${bar}<div class="gc-row">${acts}</div></div>` };
+  });
+  /* المضمار يظهر تلقائياً ما لم تُضف مسابقة أحدث منه، وبعدها ينتقل إلى «اختر اللعبة» */
+  const newer = ents.some(e => e.t > MD_SINCE);
+  ents.push({ key:"madmar", name:"مضمار الأصالة", t:MD_SINCE, done:false, md:true, newer, html: mdItem(s, num, hasNum) });
+  ents.sort((a,b) => b.t - a.t);
+  const def = e => e.md ? !e.newer : !e.done;
+  if(!ents.some(def)) ents[0].fallback = true;
+  const pick = (ui.gPick = ui.gPick || {})[s.id] || {};
+  const vis = e => pick[e.key] != null ? pick[e.key] : (def(e) || !!e.fallback);
+  const bar = ents.length > 1 ? `<div class="gc-pickw"><span class="gc-sub">اختر اللعبة</span><div class="gc-pick" role="group" aria-label="اختر اللعبة">${ents.map(e=>`<button class="gc-chip ${vis(e)?"on":""}" data-ga="g-pick" data-sid="${s.id}" data-k="${esc(e.key)}" aria-pressed="${vis(e)}">${esc(e.name)}${e.done?" ✓":""}</button>`).join("")}</div></div>` : "";
+  const shown = ents.filter(vis);
+  const items = shown.map(e => e.html).join("") || `<p class="gc-note">اختر لعبة من الأعلى لعرضها.</p>`;
   const note = teacher && !hasNum ? `<p class="gc-note">لن يتمكن الطالب من اللعب حتى يُسجَّل رقم هاتف ولي الأمر.</p>` : "";
-  return `<section class="gcard" aria-label="العب وتعلّم"><div class="gc-top"><div><h2>العب وتعلّم</h2><p class="gc-sub">مسابقات وألعاب تتعلّم منها، ونقاطها مستقلة عن نقاط الحلقة</p></div></div>${items}${note}</section>`;
+  return `<section class="gcard" aria-label="العب وتعلّم"><div class="gc-top"><div><h2>العب وتعلّم</h2><p class="gc-sub">مسابقات وألعاب تتعلّم منها، ونقاطها مستقلة عن نقاط الحلقة</p></div></div>${bar}${items}${note}</section>`;
 }
 
 /* ---- the game layer ---- */
@@ -3200,6 +3222,7 @@ document.addEventListener("click", e => {
     try { sessionStorage.setItem("madmar:who", JSON.stringify({ num, sid, view })); } catch(err){}
     location.href = "madmar/"; return;
   }
+  if(a === "g-pick"){ const P = (ui.gPick = ui.gPick || {}); const m = P[sid] = P[sid] || {}; m[b.dataset.k] = b.getAttribute("aria-pressed") !== "true"; render(); return; }
   if(a === "md-retry"){ const s = stu(sid); if(s){ gLoad(mdKey(normPhone(s.phone), sid), true); render(); } return; }
   if(a === "retry"){ const s = stu(sid); if(s){ gLoad(gKey(normPhone(s.phone), sid, gcfg(cid)), true); render(); } return; }
   if(!teacher) return;
