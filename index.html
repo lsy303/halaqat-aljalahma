@@ -1518,7 +1518,7 @@ function renderStudent(){
 }
 
 /* ---------- Teacher ---------- */
-const TABS = [["rec","التسجيل اليومي"],["wheel","القرعة"],["knights","الفرسان"],["fees","الرسوم"],["reports","التقارير"],["students","الطلاب"],["parents","أولياء الأمور"],["tatt","حضور المعلمين"],["info","معلومات الحلقة"],["coord","المنسق"],["account","الحساب"],["game","ميدان الأبطال"]];
+const TABS = [["rec","التسجيل اليومي"],["wheel","القرعة"],["knights","الفرسان"],["fees","الرسوم"],["reports","التقارير"],["students","الطلاب"],["parents","أولياء الأمور"],["tatt","حضور المعلمين"],["info","معلومات الحلقة"],["coord","المنسق"],["account","الحساب"],["game","العب وتعلّم"]];
 function surahOptions(sel){ return `<option value="">— السورة —</option>` + Q.n.map((n,i)=>`<option value="${i+1}" ${sel===i+1?"selected":""}>${i+1}. ${n}</option>`).join(""); }
 function recFields(sid,k,e,day){
   const list = entries(e).slice(), key = sid+"|"+day+"|"+k, extra = ui.slots[key]||0;
@@ -3017,7 +3017,27 @@ function gClick(e){
 document.addEventListener("keydown", e => { if(e.key === "Escape" && M){ const o = $("#mg-ov"); if(o && !o.hidden && !M.certOnly){ gCloseOverlay(); gMap(); } else gClose(); } });
 
 /* ---- teacher tab ---- */
-const gUI = { confirmNew:false, open:null, bulk:false, bulkText:"", bulkMode:"replace", bulkErr:[] };
+const gUI = { mdView:"wk", confirmNew:false, open:null, bulk:false, bulkText:"", bulkMode:"replace", bulkErr:[] };
+/* مضمار الأصالة عند المعلم: ترتيب الطلاب بنقاط الأسبوع أو المجموع الكلي */
+function mdTeacherCard(){
+  const wk = mdWeek(), V = gUI.mdView === "all" ? "all" : "wk";
+  const rows = S.students.map(s => { const d = mdPlayFor(s.id); const pts = d ? +d.pts||0 : 0; return { s, d, pts, wp: d && d.wk === wk ? +d.wp||0 : 0, L: mdLevel(pts), tu: d ? gMillis(d.tu) : 0 }; });
+  const key = V === "wk" ? "wp" : "pts";
+  const ranked = rows.filter(r => r[key] > 0).sort((a,b) => b[key] - a[key] || b.pts - a.pts || b.tu - a.tu);
+  const rest = rows.filter(r => !(r[key] > 0)).sort((a,b) => b.pts - a.pts);
+  const started = rows.filter(r => r.d).length, thisWk = rows.filter(r => r.wp > 0).length;
+  const tot = rows.reduce((a,r) => a + r.pts, 0), top = rows.reduce((a,r) => Math.max(a, r.d ? r.L : 0), 0);
+  const tbl = !gPlay ? `<div class="loading" style="padding:20px"><div class="spinner"></div><span>جاري تحميل تقدّم الطلاب…</span></div>` : `<div class="gt-wrap"><table class="gt-tbl"><thead><tr><th>الترتيب</th><th>الطالب</th><th>${V==="wk"?"نقاط الأسبوع":"النقاط"}</th><th>${V==="wk"?"المجموع":"نقاط الأسبوع"}</th><th>المستوى</th><th>آخر لعب</th></tr></thead><tbody>
+    ${[...ranked, ...rest].map(r => { const rk = ranked.indexOf(r); return `<tr><td class="rk num">${rk>=0?rk+1:"–"}</td><td>${esc(r.s.name)}</td><td class="num">★ ${V==="wk"?r.wp:r.pts}</td><td class="num">${V==="wk"?r.pts:r.wp}</td><td class="num">${r.d?`${r.L} / ${MD_MAX}`:"–"}</td><td>${r.d?(r.tu?`<span class="gt-pill ${r.wp>0?"ok":"go"}">${gWhen(r.d.tu)}</span>`:`<span class="gt-pill go">لعب</span>`):`<span class="gt-pill no">لم يبدأ</span>`}</td></tr>`; }).join("")}
+    </tbody></table></div>`;
+  return `<div class="card gt-card">
+    <div class="row" style="justify-content:space-between"><div class="sec-h" style="margin:0"><h2>مضمار الأصالة</h2><small>تقدّم الطلاب ونقاطهم</small></div>
+    <div class="seg"><button class="${V==="wk"?"on":""}" data-ga="md-view" data-v="wk">هذا الأسبوع</button><button class="${V==="all"?"on":""}" data-ga="md-view" data-v="all">المجموع الكلي</button></div></div>
+    <div class="gt-sum"><div><b class="num">${started}</b><span>بدأوا اللعب</span></div><div><b class="num">${thisWk}</b><span>لعبوا هذا الأسبوع</span></div><div><b class="num">${top||"–"}</b><span>أعلى مستوى</span></div><div><b class="num">${tot}</b><span>مجموع النقاط</span></div></div>
+    ${tbl}
+    <span class="muted" style="font-size:12.5px">${V==="wk"?"ترتيب الأسبوع يبدأ من يوم الأحد، وهو نفسه الذي يراه الطلاب في لوحة المتصدرين.":"الترتيب بمجموع النقاط منذ بداية اللعب."} الأخضر: لعب هذا الأسبوع.</span>
+  </div>`;
+}
 function tabGame(){
   const g = gTeacherGame(), G = gcfg(g.id), LST = gState().list;
   const rows = gRows(G), ranked = gRank(rows);
@@ -3037,7 +3057,7 @@ function tabGame(){
       <label class="gt-field"><span>الفائدة <small>تظهر بعد الإجابة الصحيحة</small></span><textarea class="inp autogrow" rows="1" id="gq-f-${q.id}" data-gq="fact" data-qid="${q.id}">${esc(q.fact||"")}</textarea></label>
       <div class="acts"><div class="row" style="gap:6px"><button class="btn sm" data-ga="q-up" data-qid="${q.id}" ${i===0?"disabled":""}>تقديم</button><button class="btn sm" data-ga="q-down" data-qid="${q.id}" ${i===G.qs.length-1?"disabled":""}>تأخير</button></div><button class="btn sm" style="color:var(--bad)" data-ga="q-del" data-qid="${q.id}">حذف السؤال</button></div>
     </div></details>`).join("");
-  return `<div class="card gt-card">
+  return `${mdTeacherCard()}<div class="card gt-card">
     <div class="sec-h" style="margin:0"><h2>المسابقات (${LST.length})</h2><small>كل مسابقة تبقى محفوظة بأسئلتها ونتائجها</small></div>
     <div class="gt-comps">${LST.map(c => `<button class="${c.id===g.id?"on":""}" data-ga="c-sel" data-cid="${c.id}">${esc(String(c.name||"").trim()||"مسابقة بلا اسم")}<small>${toArN((c.qs||[]).length)} سؤال${c.on===false?" · متوقفة":""}</small></button>`).join("")}</div>
     <div><button class="add-btn" data-ga="c-add">${I.plus} إضافة مسابقة جديدة</button></div>
@@ -3136,6 +3156,7 @@ document.addEventListener("click", e => {
   if(a === "md-retry"){ const s = stu(sid); if(s){ gLoad(mdKey(normPhone(s.phone), sid), true); render(); } return; }
   if(a === "retry"){ const s = stu(sid); if(s){ gLoad(gKey(normPhone(s.phone), sid, gcfg(cid)), true); render(); } return; }
   if(!teacher) return;
+  if(a === "md-view"){ gUI.mdView = b.dataset.v === "all" ? "all" : "wk"; render(); return; }
   if(a === "c-sel"){ const st = gState(); S.game = st; st.sel = cid; gUI.open = null; gUI.bulk = false; gUI.bulkErr = []; gUI.confirmNew = false; save(); render(); return; }
   if(a === "c-add"){
     const st = gState(); S.game = st;
