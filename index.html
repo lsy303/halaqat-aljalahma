@@ -948,6 +948,8 @@ let saveT = null, inFlight = 0, lastMirror = {}, lastTeacherJSON = "", syncState
 /* الحفظ بالتعديلات فقط: يُرسل ما تغيّر عن آخر نسخة من الخادم (baseT/baseP)، فلا يمسح جهاز آخر ما سجّله جهاز غيره
    (مثل جوائز القرعة من جهاز، وحضور من جهاز آخر في الوقت نفسه) */
 let baseT = null, baseP = null, missedSnap = false, rawPub = null;
+/* رقم نسخة التطبيق: القواعد ترفض أي حفظ لا يحمله، فلا تستطيع نسخة قديمة مفتوحة على جهاز أن تكتب فوق السجل */
+const APP_V = 3;
 const isMapV = v => v && typeof v === "object" && !Array.isArray(v);
 function diffOps(a, b, path = [], depth = 0, out = []){
   for(const k of new Set([...Object.keys(a||{}), ...Object.keys(b||{})])){
@@ -962,7 +964,7 @@ function diffOps(a, b, path = [], depth = 0, out = []){
 }
 /* أساس الملف العام هو نسخته الفعلية في الخادم إن وُجدت، فإن نقصه شيء موجود عند المعلم يُرسل ويُصلَح */
 function setBases(data){ baseT = data ? clean(data) : null; baseP = data ? clean(rawPub || publicView()) : null; }
-function repairPublic(){ if(!teacher || !baseP) return; try{ if(diffOps(baseP, clean(publicView())).length) save(); }catch(e){ console.error(e); } }
+function repairPublic(){ if(!teacher || !baseP) return; try{ if(diffOps(baseP, clean(Object.assign(publicView(), {appV:APP_V}))).length) save(); }catch(e){ console.error(e); } }
 function setSync(st){ syncState = st; const el=$("#sync"); if(el){ el.className="sync "+st; el.innerHTML = `<i></i>${st==="ok"?"محفوظ":st==="pending"?"جاري الحفظ…":"بانتظار الاتصال"}`; } }
 function save(){ if(!teacher) return false; clearTimeout(saveT); saveT = setTimeout(flush, 450); setSync("pending"); return true; }
 async function flush(){
@@ -976,8 +978,8 @@ async function flush(){
   if(!keepMirrors) for(const k of new Set([...(S.parentKeys||[]), ...Object.keys(lastMirror)])) if(!(k in now)) b.delete(doc(db,"parents",k));
   for(const k of (S.mirrorKeys||[])) b.delete(doc(db,"iqra",k));
   lastMirror = now; S.parentKeys = Object.keys(now); S.mirrorKeys = [];
-  const t = clean(Object.assign({}, S, {ann:undefined, photos:undefined, galTop:undefined, gallery:undefined}));
-  const pub = clean(publicView());
+  const t = clean(Object.assign({}, S, {ann:undefined, photos:undefined, galTop:undefined, gallery:undefined, appV:APP_V}));
+  const pub = clean(Object.assign(publicView(), {appV:APP_V}));
   lastTeacherJSON = JSON.stringify(t);
   const tRef = doc(db,"teacher","data"), pRef = doc(db,"public","main");
   if(!baseT) b.set(tRef, t); else { const ops = diffOps(baseT, t); if(ops.length) b.update(tRef, ...ops); }
@@ -1011,7 +1013,7 @@ async function recoverDays(){
       }
     }
   }catch(e){ console.error(e); }
-  if(!found.length){ recovering = false; return; }
+  if(!found.length){ recovering = false; dailyBackup(); return; }
   /* عرض ما وُجد قبل الاسترجاع، والحفظ متوقف حتى يقرر المعلم */
   const by = {}; found.forEach(([d,sid,r]) => { (by[d] = by[d] || []).push([sid,r]); });
   const rows = Object.keys(by).sort().map(d => { const L = by[d], p = L.filter(([,r])=>r.a==="p").length, ab = L.filter(([,r])=>r.a==="a").length, rc = L.filter(([,r])=>r.d).length;
@@ -1022,9 +1024,73 @@ async function recoverDays(){
     <div style="display:flex;flex-direction:column;gap:2px">${rows}</div>
     <div class="row"><button class="btn pri" id="rc-yes" style="flex:1">استرجاع (${found.length} سجل)</button><button class="btn ghost" id="rc-no">ليس الآن</button></div>
   </div></div>`;
-  $("#rc-yes").onclick = () => { found.forEach(([d,sid,r]) => { (S.days[d] = S.days[d] || {})[sid] = r; }); recovering = false; closeModal(); save(); render(); toast(`استُرجع ${found.length} سجل`); };
+  $("#rc-yes").onclick = () => { setTimeout(dailyBackup, 3000); found.forEach(([d,sid,r]) => { (S.days[d] = S.days[d] || {})[sid] = r; }); recovering = false; closeModal(); save(); render(); toast(`استُرجع ${found.length} سجل`); };
   /* عند التأجيل لا تُكتب ملفات أولياء الأمور في هذه الجلسة، حتى تبقى النسخة الاحتياطية كما هي */
-  $("#rc-no").onclick = () => { keepMirrors = true; recovering = false; closeModal(); };
+  $("#rc-no").onclick = () => { keepMirrors = true; recovering = false; closeModal(); dailyBackup(); };
+}
+/* ---------- النسخ الاحتياطية: نسخة كاملة يومياً في backups/{التاريخ}، وتُحفظ آخر 14 يوماً ---------- */
+const BK_KEEP = 14;
+function teacherSnapshot(){ return clean(Object.assign({}, S, {ann:undefined, photos:undefined, galTop:undefined, gallery:undefined})); }
+async function dailyBackup(){
+  if(!teacher) return;
+  try{
+    const ref = FB.doc(FB.db, "backups", TODAY);
+    const ex = await FB.getDoc(ref); if(ex.exists()) return;
+    await FB.setDoc(ref, { at: FB.serverTimestamp(), n: (S.students||[]).length, data: JSON.stringify(teacherSnapshot()) });
+    const all = await FB.getDocs(FB.collection(FB.db, "backups"));
+    const ids = all.docs.map(d => d.id).sort().reverse();
+    for(const id of ids.slice(BK_KEEP)) await FB.deleteDoc(FB.doc(FB.db, "backups", id));
+  }catch(e){ console.error("backup", e); }
+}
+/* الاسترجاع يُضيف فقط ما ينقص السجل الحالي من النسخة (طلاب، سجلات أيام، جوائز، حضور معلمين، فرسان، رسوم)، ولا يحذف ولا يستبدل شيئاً */
+function mergeBackup(B){
+  let n = 0;
+  const have = new Set(S.students.map(s => s.id));
+  for(const s of (B.students||[])) if(!have.has(s.id)){ S.students.push(s); n++; }
+  for(const [d, m] of Object.entries(B.days||{})) for(const [sid, r] of Object.entries(m||{})){
+    if(!r || !Object.keys(r).length) continue; const cur = (S.days[d]||{})[sid];
+    if(cur && Object.keys(cur).length) continue; (S.days[d] = S.days[d] || {})[sid] = r; n++;
+  }
+  for(const [f] of [["prizes"],["tatt"],["knights"]]){ const src = B[f] || {}; S[f] = S[f] || {};
+    for(const [k, v] of Object.entries(src)){ const cur = S[f][k]; const empty = cur == null || (Array.isArray(cur) ? !cur.length : (typeof cur === "object" && !Object.keys(cur).length)); if(empty && v != null){ S[f][k] = v; n++; } } }
+  S.fees = S.fees || {};
+  for(const [sid, m] of Object.entries(B.fees||{})){ S.fees[sid] = S.fees[sid] || {}; for(const [k, v] of Object.entries(m||{})) if(S.fees[sid][k] == null){ S.fees[sid][k] = v; n++; } }
+  return n;
+}
+async function openBackups(){
+  $("#modal").innerHTML = `<div class="modal" data-act="close"><div class="dlg" role="dialog" aria-modal="true"><h3>النسخ الاحتياطية</h3><div class="loading" style="padding:16px"><div class="spinner"></div></div></div></div>`;
+  let list = [];
+  try{ const all = await FB.getDocs(FB.collection(FB.db, "backups")); list = all.docs.map(d => ({ id:d.id, n:d.data().n, size:(d.data().data||"").length })).sort((a,b) => b.id.localeCompare(a.id)); }catch(e){ console.error(e); }
+  $("#modal").innerHTML = `<div class="modal" data-act="close"><div class="dlg" role="dialog" aria-modal="true">
+    <h3>النسخ الاحتياطية</h3>
+    <p class="muted" style="margin:0;font-size:13px">نسخة كاملة تُحفظ تلقائياً كل يوم عند أول فتح لحساب المعلم، وتبقى آخر ${toArN(BK_KEEP)} يوماً. الاسترجاع يُضيف ما ينقص فقط، ولا يحذف شيئاً.</p>
+    ${list.length ? list.map(b => `<div class="kv"><span class="num">${DAY[parse(b.id).getDay()]} ${dShort(b.id)} <small class="muted">· ${toArN(b.n||0)} طالب</small></span><button class="btn sm ghost" data-act="bk-pick" data-id="${esc(b.id)}">عرض</button></div>`).join("") : `<p class="muted" style="margin:0">لا توجد نسخ بعد. تُحفظ أول نسخة اليوم.</p>`}
+    <div class="row"><button class="btn ghost" data-act="close" style="flex:1">إغلاق</button></div>
+  </div></div>`;
+}
+async function pickBackup(id){
+  let B = null; try{ const sn = await FB.getDoc(FB.doc(FB.db, "backups", id)); if(sn.exists()) B = JSON.parse(sn.data().data); }catch(e){ console.error(e); }
+  if(!B){ toast("تعذّر فتح النسخة"); return; }
+  const clone = JSON.parse(JSON.stringify({students:S.students, days:S.days, prizes:S.prizes||{}, tatt:S.tatt||{}, knights:S.knights||{}, fees:S.fees||{}}));
+  const keep = S; S = Object.assign({}, keep, clone); const n = mergeBackup(B); S = keep;
+  const dates = Object.keys(B.days||{}).sort(), last = dates[dates.length-1];
+  $("#modal").innerHTML = `<div class="modal" data-act="close"><div class="dlg" role="dialog" aria-modal="true">
+    <h3>نسخة ${DAY[parse(id).getDay()]} ${dShort(id)}</h3>
+    <div class="kv"><span>عدد الطلاب</span><b class="num">${toArN((B.students||[]).length)}</b></div>
+    <div class="kv"><span>آخر يوم مسجّل فيها</span><b class="num">${last ? `${DAY[parse(last).getDay()]} ${dShort(last)}` : "—"}</b></div>
+    <div class="kv"><span>ما ينقص السجل الحالي منها</span><b class="num">${toArN(n)}</b></div>
+    <div class="row">${n ? `<button class="btn pri" data-act="bk-do" data-id="${esc(id)}" style="flex:1">استرجاع ما ينقص</button>` : `<span class="muted" style="flex:1;font-size:13px">السجل الحالي فيه كل ما في هذه النسخة.</span>`}<button class="btn ghost" data-act="bk-list">رجوع</button></div>
+  </div></div>`;
+}
+async function doBackupRestore(id){
+  try{ const sn = await FB.getDoc(FB.doc(FB.db, "backups", id)); const n = mergeBackup(JSON.parse(sn.data().data)); closeModal(); if(n){ save(); render(); } toast(n ? `استُرجع ${n} عنصراً من النسخة` : "لا يوجد ما يُسترجع"); }
+  catch(e){ console.error(e); toast("تعذّر الاسترجاع"); }
+}
+function downloadBackup(){
+  const blob = new Blob([JSON.stringify(teacherSnapshot(), null, 1)], {type:"application/json"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `halaqat-aljalahma-${TODAY}.json`;
+  document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  toast("نُزّلت النسخة على الجهاز");
 }
 function applyTeacherData(data){
   const ann = S.ann, ph = S.photos, gt = S.galTop;
@@ -1928,7 +1994,12 @@ function tabAccount(){
     <input class="inp pin num" type="password" id="pw-new2" inputmode="numeric" autocomplete="new-password" placeholder="تأكيد الرقم الجديد" maxlength="6">
     <div class="err" id="pw-err" role="status"></div>
     <div><button class="btn pri" type="submit">تغيير الرقم السري</button></div>
-  </form>`;
+  </form>
+  <div class="card" style="display:flex;flex-direction:column;gap:10px">
+    <div class="sec-h" style="margin:0"><h2>النسخ الاحتياطية</h2></div>
+    <p class="muted" style="margin:0;font-size:13px">يحفظ التطبيق نسخة كاملة من السجل كل يوم تلقائياً، وتبقى آخر ١٤ يوماً. ويمكنك أيضاً تنزيل نسخة على جهازك.</p>
+    <div class="row"><button class="btn pri" data-act="bk-list" style="flex:1">النسخ الاحتياطية</button><button class="btn ghost" data-act="bk-dl">تنزيل نسخة على الجهاز</button></div>
+  </div>`;
 }
 /* ---------- Coordinator (prizes & teacher rewards) ---------- */
 async function sha(t){ const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join(""); }
@@ -2490,6 +2561,10 @@ document.addEventListener("click", e=>{
     case "eth-plus": { const r = ensure(ui.recDay, sid); if(r.eth && r.eth.length){ r.eth.pop(); if(!r.eth.length) delete r.eth; save(); } ui.open.add(sid); render(); break; }
     case "co-ek": { const m = b.dataset.m, K = S.knights[m] = S.knights[m]||{h:[],i:[]}; K.e = K.e||[]; if(K.e.includes(sid)) K.e = K.e.filter(x=>x!==sid); else { if(K.e.length>=2){ toast("يُختار فارسان فقط لكل شهر، ألغِ اختيار أحدهما أولاً"); break; } K.e.push(sid); } save(); render(); break; }
     case "off-new": openOffForm(); break;
+    case "bk-list": openBackups(); break;
+    case "bk-pick": pickBackup(b.dataset.id); break;
+    case "bk-do": doBackupRestore(b.dataset.id); break;
+    case "bk-dl": downloadBackup(); break;
     case "off-del": { S.info.off = offList().filter(o=>o.id!==b.dataset.id); save(); render(); toast("حُذفت الإجازة"); break; }
     case "cyc-reset": { const n = b.dataset.n; if(S.info.cyc){ delete S.info.cyc[n]; save(); render(); } break; }
     case "sur-clear": { const box = b.closest(".sur"), sel = box && box.querySelector("select"); if(sel){ sel.value = ""; sel.dispatchEvent(new Event("change", {bubbles:true})); } break; }

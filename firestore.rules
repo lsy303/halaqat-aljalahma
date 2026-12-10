@@ -8,10 +8,22 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid in ['IOKn9levwTNawAUQB9o96WlGrFp2'];
     }
 
+    // حماية من الكتابة بنسخة قديمة: لا يُقبل حفظ يُسقط أياماً مسجّلة من الحضور أو الجوائز
+    // (مثل جهاز تُرك مفتوحاً على نسخة قديمة من التطبيق)
+    function keepsKeys(f) {
+      return !(f in resource.data)
+        || (f in request.resource.data && request.resource.data[f].keys().hasAll(resource.data[f].keys()));
+    }
+    // ولا يُقبل إلا من النسخة الحالية من التطبيق (تحمل رقم النسخة appV)
+    function keepsHistory() {
+      return request.resource.data.get('appV', 0) >= 3 && keepsKeys('days') && keepsKeys('prizes');
+    }
+
     // الصفحة الرئيسية: الأسماء، الحضور، الجوائز، الفرسان، معلومات الحلقة
     match /public/{docId} {
       allow read: if true;
-      allow write: if isTeacher();
+      allow create, delete: if isTeacher();
+      allow update: if isTeacher() && keepsHistory();
     }
 
     // الإعلانات
@@ -20,9 +32,15 @@ service cloud.firestore {
       allow write: if isTeacher();
     }
 
+    // النسخ الاحتياطية اليومية: للأستاذ فقط
+    match /backups/{day} {
+      allow read, write: if isTeacher();
+    }
+
     // السجل الكامل: للأستاذ فقط
     match /teacher/{docId} {
-      allow read, write: if isTeacher();
+      allow read, create, delete: if isTeacher();
+      allow update: if isTeacher() && keepsHistory();
     }
 
     // صفحة الطالب: ملف لكل رقم هاتف ولي أمر (يضم الإخوان)، يُقرأ فقط لمن يعرف الرقم، ولا يمكن استعراض القائمة
