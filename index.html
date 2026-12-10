@@ -947,7 +947,7 @@ function mirrorFor(s){
 let saveT = null, inFlight = 0, lastMirror = {}, lastTeacherJSON = "", syncState = "ok";
 /* الحفظ بالتعديلات فقط: يُرسل ما تغيّر عن آخر نسخة من الخادم (baseT/baseP)، فلا يمسح جهاز آخر ما سجّله جهاز غيره
    (مثل جوائز القرعة من جهاز، وحضور من جهاز آخر في الوقت نفسه) */
-let baseT = null, baseP = null, missedSnap = false;
+let baseT = null, baseP = null, missedSnap = false, rawPub = null;
 const isMapV = v => v && typeof v === "object" && !Array.isArray(v);
 function diffOps(a, b, path = [], depth = 0, out = []){
   for(const k of new Set([...Object.keys(a||{}), ...Object.keys(b||{})])){
@@ -960,7 +960,9 @@ function diffOps(a, b, path = [], depth = 0, out = []){
   }
   return out;
 }
-function setBases(data){ baseT = data ? clean(data) : null; baseP = data ? clean(publicView()) : null; }
+/* أساس الملف العام هو نسخته الفعلية في الخادم إن وُجدت، فإن نقصه شيء موجود عند المعلم يُرسل ويُصلَح */
+function setBases(data){ baseT = data ? clean(data) : null; baseP = data ? clean(rawPub || publicView()) : null; }
+function repairPublic(){ if(!teacher || !baseP) return; try{ if(diffOps(baseP, clean(publicView())).length) save(); }catch(e){ console.error(e); } }
 function setSync(st){ syncState = st; const el=$("#sync"); if(el){ el.className="sync "+st; el.innerHTML = `<i></i>${st==="ok"?"محفوظ":st==="pending"?"جاري الحفظ…":"بانتظار الاتصال"}`; } }
 function save(){ if(!teacher) return false; clearTimeout(saveT); saveT = setTimeout(flush, 450); setSync("pending"); return true; }
 async function flush(){
@@ -1056,7 +1058,7 @@ let unsubTeacher = null;
 function startData(){
   const {db, auth, doc, getDoc, onSnapshot, collection, onAuthStateChanged} = FB;
   onSnapshot(doc(db,"public","main"), snap=>{
-    if(snap.exists()) applyPublic(snap.data());
+    if(snap.exists()){ rawPub = snap.data(); applyPublic(snap.data()); }
     loaded = true; if(!teacher) softRender();
   }, err=>{ console.error(err); loaded = true; softRender(); });
   onSnapshot(FB.query(collection(db,"gallery"), FB.orderBy("ts","desc"), FB.limit(8)), qs=>{
@@ -1072,7 +1074,7 @@ function startData(){
       const ref = doc(db,"teacher","data");
       const snap = await getDoc(ref);
       teacher = true;
-      if(snap.exists()){ applyTeacherData(snap.data()); recoverDays(); }
+      if(snap.exists()){ applyTeacherData(snap.data()); recoverDays(); repairPublic(); }
       else { const ann=S.ann, gt=S.galTop; S = emptyState(); S.ann = ann; S.galTop = gt; setBases(null); flush(); }
       loaded = true;
       if(migrate()) save();
