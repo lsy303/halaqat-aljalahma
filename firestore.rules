@@ -107,10 +107,28 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/parents/$(num))
         && sid in get(/databases/$(database)/documents/parents/$(num)).data.students;
     }
+    // غراس السيرة: ملف لكل طالب باسم «رقم ولي الأمر_رقم الطالب_ghiras»
+    // النقاط تزيد بحد أقصى ٤٠٠ في كل حفظ، وحالة المزرعة نص لا يتجاوز ٢٠٠ ألف حرف
+    function validGhiras(key) {
+      let d = request.resource.data;
+      let num = key.split('_')[0];
+      let sid = key.split('_')[1];
+      let prev = resource == null ? 0 : resource.data.get('pts', 0);
+      return key.matches('^[0-9]{8,12}_[A-Za-z0-9]{1,40}_ghiras$')
+        && d.keys().hasOnly(['num', 'sid', 'cid', 'pts', 'lv', 'bs', 'st', 'tu'])
+        && d.num == num && d.sid == sid && d.cid == 'ghiras'
+        && d.pts is int && d.pts >= 0 && d.pts <= prev + 400
+        && d.lv is int && d.lv >= 1 && d.lv <= 200
+        && d.bs is int && d.bs >= 0 && d.bs <= 9
+        && d.st is string && d.st.size() <= 200000
+        && d.tu == request.time
+        && exists(/databases/$(database)/documents/parents/$(num))
+        && sid in get(/databases/$(database)/documents/parents/$(num)).data.students;
+    }
     match /play/{key} {
       allow get: if true;
       allow list: if isTeacher();
-      allow create, update: if key.matches('.*_madmar$') ? validMadmar(key) : validPlay(key);
+      allow create, update: if key.matches('.*_madmar$') ? validMadmar(key) : (key.matches('.*_ghiras$') ? validGhiras(key) : validPlay(key));
       allow delete: if isTeacher();
     }
 

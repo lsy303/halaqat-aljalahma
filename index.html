@@ -937,7 +937,7 @@ function publicView(){
   for(const [d,m] of Object.entries(S.days)){ days[d] = {}; for(const [sid,r] of Object.entries(m||{})){
     if(r && (r.a || r.d)){ days[d][sid] = Object.assign({}, r.a?{a:r.a}:{}, r.d?{d:true}:{}); }
   } }
-  return { students: S.students.map(({id,name})=>({id,name})), days, prizes:S.prizes, knights:S.knights, info:S.info, game:S.game||null, madmar:S.madmar||null };
+  return { students: S.students.map(({id,name})=>({id,name})), days, prizes:S.prizes, knights:S.knights, info:S.info, game:S.game||null, madmar:S.madmar||null, ghiras:S.ghiras||null };
 }
 function mirrorFor(s){
   const days = {};
@@ -1105,7 +1105,7 @@ async function refreshTeacher(){
 function applyPublic(p){
   if(teacher) return;
   S.students = (p.students||[]).map(x=>({id:x.id, name:x.name, iqra:""}));
-  S.days = p.days||{}; S.prizes = p.prizes||{}; S.knights = p.knights||{}; S.info = Object.assign(defaultInfo(), p.info||{}); S.fees = {}; S.game = p.game||null;
+  S.days = p.days||{}; S.prizes = p.prizes||{}; S.knights = p.knights||{}; S.info = Object.assign(defaultInfo(), p.info||{}); S.fees = {}; S.game = p.game||null; S.ghiras = p.ghiras||null;
   if(ui.stuDoc) mergeStudent(ui.stuDoc);
 }
 function mergeStudent(m){
@@ -1275,6 +1275,10 @@ function homeBoards(kk){
   const mb = S.madmar;
   if(mb && mb.wk === mdWeek() && (mb.list||[]).length){
     slides.push({ic:I.star, t:"أوائل مضمار الأصالة", sub:"هذا الأسبوع", body:chips(mb.list.slice(0,5).map((x,i)=>`<b class="num">${i+1}</b> ${esc(x.n)} <small class="num">${x.p}</small>`))});
+  }
+  const gb = S.ghiras;
+  if(gb && (gb.list||[]).length){
+    slides.push({ic:I.star, t:"أوائل غراس السيرة", sub:"", body:chips(gb.list.slice(0,5).map((x,i)=>`<b class="num">${i+1}</b> ${esc(x.n)} <small class="num">${x.p}</small>`))});
   }
   if(!slides.length) slides.push({ic:I.star, t:"فرسان الشهر", sub:"", body:`<div class="k-empty">يُعلن آخر الشهر.</div>`});
   const N = slides.length; ui.kslide = ((ui.kslide||0) % N + N) % N;
@@ -2862,6 +2866,8 @@ function gPublishBoard(){
   let ch = false;
   const mb = mdBoard();
   if(JSON.stringify(mb) !== JSON.stringify(S.madmar||null)){ S.madmar = mb; ch = true; }
+  const gb = ghBoard();
+  if(JSON.stringify(gb) !== JSON.stringify(S.ghiras||null)){ S.ghiras = gb; ch = true; }
   if(!S.game || !Array.isArray(S.game.list)){ if(ch) save(); return; }
   for(const c of S.game.list){
     const rows = gRows(gcfg(c.id));
@@ -2910,6 +2916,36 @@ function mdItem(s, num, hasNum){
     <p class="gc-note">المستوى ${toArN(L)} من ${toArN(MD_MAX)}${wp ? ` · ${toArN(wp)} نقطة هذا الأسبوع` : ""}</p><div class="gc-row">${acts}</div></div>`;
 }
 
+/* ---- غراس السيرة: تقدّم الطالب في play/{رقم ولي الأمر}_{رقم الطالب}_ghiras، ولوحة الأوائل في public/main.ghiras ---- */
+const GH_SINCE = new Date(2026, 11, 25).getTime();
+const ghKey = (num, sid) => num + "_" + sid + "_ghiras";
+function ghPlayFor(sid){
+  if(!gPlay) return null;
+  let best = null;
+  for(const [id, d] of Object.entries(gPlay)) if(id.endsWith("_ghiras") && d.sid === sid && (!best || (+d.pts||0) > (+best.pts||0))) best = d;
+  return best;
+}
+function ghBoard(){
+  const list = S.students.map(s => { const d = ghPlayFor(s.id); return d && +d.pts > 0 ? { id:s.id, n:gShortName(s.name), p:+d.pts, l:+d.lv||1, b:+d.bs||0 } : null; })
+    .filter(Boolean).sort((a,b) => b.p - a.p).slice(0, 20);
+  return { list };
+}
+function ghItem(s, num, hasNum){
+  let d = null, loading = false, err = false;
+  if(teacher) d = ghPlayFor(s.id);
+  else if(hasNum){ const c = gLoad(ghKey(num, s.id)); loading = c.state === "loading"; err = c.state === "err"; d = c.d; }
+  const pts = d ? +d.pts||0 : 0, L = d ? +d.lv||1 : 1, B = d ? +d.bs||0 : 0, pct = Math.round(B / 9 * 100);
+  let acts;
+  if(teacher) acts = `<button class="gc-go" data-ga="ghiras" data-pv="1" data-sid="${s.id}">معاينة اللعبة</button>`;
+  else if(loading) acts = `<p class="gc-note">جاري تحميل التقدّم…</p>`;
+  else if(err) acts = `<button class="gc-ghost" data-ga="gh-retry" data-sid="${s.id}">تعذّر التحميل، إعادة المحاولة</button>`;
+  else acts = `<button class="gc-go" data-ga="ghiras" data-sid="${s.id}">${pts ? "ادخل المزرعة" : "ابدأ اللعب"}</button>`;
+  return `<div class="gc-item gc-md"><div class="gc-top"><div><h3>غراس السيرة</h3><p class="gc-sub">ازرع واحصد، وتعلّم السيرة النبوية من الرحيق المختوم</p></div>
+    <span class="gc-stars">${G_STAR("#F6B93B")}<span class="num">${toArN(pts)}</span></span></div>
+    <div class="gc-bar" aria-hidden="true"><i style="width:${pct}%"></i></div>
+    <p class="gc-note">${d ? `المستوى ${toArN(L)} · ختم ${toArN(B)} من ${toArN(9)} مراحل` : "لم يبدأ بعد"}</p><div class="gc-row">${acts}</div></div>`;
+}
+
 /* ---- the card on the student page ---- */
 const G_STAR = fill => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.6L12 17.6l-5.9 3.1 1.2-6.6L2.5 9.5l6.6-.9z" fill="${fill}" stroke="#B9851A" stroke-width="1" stroke-linejoin="round"/></svg>`;
 /* وقت إضافة المسابقة من رقمها (c + الوقت بنظام 36)، والمسابقة الأولى قديمة */
@@ -2936,8 +2972,9 @@ function gameCard(s){
       ${st?`<span class="gc-stars">${G_STAR("#F6B93B")}<span class="num">${toArN(st.stars)}</span></span>`:""}</div>${bar}<div class="gc-row">${acts}</div></div>` };
   });
   /* المضمار يظهر تلقائياً ما لم تُضف مسابقة أحدث منه، وبعدها ينتقل إلى «اختر اللعبة» */
-  const newer = ents.some(e => e.t > MD_SINCE);
-  ents.push({ key:"madmar", name:"مضمار الأصالة", t:MD_SINCE, done:false, md:true, newer, html: mdItem(s, num, hasNum) });
+  ents.push({ key:"madmar", name:"مضمار الأصالة", t:MD_SINCE, done:false, md:true, html: mdItem(s, num, hasNum) });
+  ents.push({ key:"ghiras", name:"غراس السيرة", t:GH_SINCE, done:false, md:true, html: ghItem(s, num, hasNum) });
+  ents.forEach(e => { if(e.md) e.newer = ents.some(x => x.t > e.t); });
   ents.sort((a,b) => b.t - a.t);
   const def = e => e.md ? !e.newer : !e.done;
   if(!ents.some(def)) ents[0].fallback = true;
@@ -3363,6 +3400,14 @@ document.addEventListener("click", e => {
     try { sessionStorage.setItem("madmar:who", JSON.stringify({ num, sid, view })); } catch(err){}
     location.href = "madmar/"; return;
   }
+  if(a === "ghiras"){
+    const s = stu(sid);
+    const num = s ? normPhone(s.phone) : "", view = b.dataset.pv === "1";
+    if(!s || !/^\d{8,12}$/.test(num)){ if(view) location.href = "ghiras/?demo"; return; }
+    try { sessionStorage.setItem("ghiras:who", JSON.stringify({ num, sid, view })); } catch(err){}
+    location.href = "ghiras/"; return;
+  }
+  if(a === "gh-retry"){ const s = stu(sid); if(s){ gLoad(ghKey(normPhone(s.phone), sid), true); render(); } return; }
   if(a === "g-pick"){ const P = (ui.gPick = ui.gPick || {}); const m = P[sid] = P[sid] || {}; m[b.dataset.k] = b.getAttribute("aria-pressed") !== "true"; render(); return; }
   if(a === "md-retry"){ const s = stu(sid); if(s){ gLoad(mdKey(normPhone(s.phone), sid), true); render(); } return; }
   if(a === "retry"){ const s = stu(sid); if(s){ gLoad(gKey(normPhone(s.phone), sid, gcfg(cid)), true); render(); } return; }
