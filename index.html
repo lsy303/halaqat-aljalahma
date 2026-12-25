@@ -2937,6 +2937,46 @@ function ghItem(s, num, hasNum){
     <p class="gc-note">${d ? `المستوى ${toArN(L)} · ختم ${toArN(B)} من ${toArN(9)} مراحل` : "لم يبدأ بعد"}</p><div class="gc-row">${acts}</div></div>`;
 }
 
+/* ---- غراس السيرة في تبويب «العب وتعلّم» للأستاذ ---- */
+let ghQs = null, ghQLoading = false;
+function ghLoadQs(){
+  if(ghQs || ghQLoading) return;
+  ghQLoading = true;
+  const sc = document.createElement("script"); sc.src = "ghiras/questions.js";
+  sc.onload = () => { ghQs = window.__Q || []; ghQLoading = false; render(); };
+  sc.onerror = () => { ghQLoading = false; };
+  document.head.appendChild(sc);
+}
+function ghParse(d){
+  if(!d) return null;
+  if(d._p !== undefined) return d._p;
+  let p = null; try { p = JSON.parse(d.st || "null"); } catch(e){}
+  return (d._p = p);
+}
+function ghTeacherCard(){
+  ghLoadQs();
+  const rows = S.students.map(s => { const d = ghPlayFor(s.id), p = ghParse(d); const right = p ? +p.right||0 : 0, ans = p ? +p.answered||0 : 0;
+    return { s, d, p, pts: d ? +d.pts||0 : 0, L: d ? +d.lv||1 : 0, B: d ? +d.bs||0 : 0, right, acc: ans ? Math.min(100, Math.round(right / ans * 100)) : null, tu: d ? gMillis(d.tu) : 0 }; });
+  const ranked = rows.filter(r => r.pts > 0).sort((a,b) => b.pts - a.pts || b.B - a.B || b.tu - a.tu);
+  const rest = rows.filter(r => !(r.pts > 0));
+  const started = rows.filter(r => r.d).length, finished = rows.filter(r => r.B >= 9).length;
+  const totRight = rows.reduce((x,r) => x + r.right, 0), accs = rows.filter(r => r.acc !== null), avg = accs.length ? Math.round(accs.reduce((x,r) => x + r.acc, 0) / accs.length) : null;
+  const tbl = !gPlay ? `<div class="loading" style="padding:20px"><div class="spinner"></div><span>جاري تحميل تقدّم الطلاب…</span></div>` : `<div class="gt-wrap"><table class="gt-tbl"><thead><tr><th>الترتيب</th><th>الطالب</th><th>النقاط</th><th>المستوى</th><th>المراحل</th><th>إجابات صحيحة</th><th>الدقة</th><th>آخر لعب</th></tr></thead><tbody>
+    ${[...ranked, ...rest].map(r => { const rk = ranked.indexOf(r); return `<tr><td class="rk num">${rk>=0?rk+1:"–"}</td><td>${esc(r.s.name)}</td><td class="num">★ ${r.pts}</td><td class="num">${r.d?r.L:"–"}</td><td class="num">${r.d?`${r.B} / 9`:"–"}</td><td class="num">${r.d?r.right:"–"}</td><td class="num">${r.acc!==null?r.acc+"٪":"–"}</td><td>${r.d?(r.tu?`<span class="gt-pill ${Date.now()-r.tu<7*864e5?"ok":"go"}">${gWhen(r.d.tu)}</span>`:`<span class="gt-pill go">لعب</span>`):`<span class="gt-pill no">لم يبدأ</span>`}</td></tr>`; }).join("")}
+    </tbody></table></div>`;
+  const cnt = {}; rows.forEach(r => ((r.p && r.p.wrong) || []).forEach(i => { cnt[i] = (cnt[i]||0) + 1; }));
+  const hard = Object.entries(cnt).sort((a,b) => b[1] - a[1]).slice(0, 8);
+  const hardHtml = !hard.length ? "" : !ghQs ? `<div class="gt-field"><span>الأسئلة الأكثر خطأً</span><span class="muted" style="font-size:12.5px">جاري تحميل الأسئلة…</span></div>`
+    : `<div class="gt-field"><span>الأسئلة الأكثر خطأً <small>تحتاج إلى مراجعة في الحلقة</small></span><ul class="gt-hard">${hard.map(([i,m]) => { const q = ghQs[+i]; return q ? `<li><span>${esc(q.q)} <small class="muted">· المرحلة ${q.p}: ${esc(q.s||"")}</small></span><b class="num">${m===1?"طالب واحد":m===2?"طالبان":m+" طلاب"}</b></li>` : ""; }).join("")}</ul></div>`;
+  return `<div class="card gt-card">
+    <div class="sec-h" style="margin:0"><h2>غراس السيرة</h2><small>تقدّم الطلاب في رحلة السيرة</small></div>
+    <div class="gt-sum"><div><b class="num">${started}</b><span>بدأوا اللعب</span></div><div><b class="num">${finished}</b><span>ختموا الرحلة</span></div><div><b class="num">${totRight}</b><span>إجابة صحيحة</span></div><div><b class="num">${avg!==null?avg+"٪":"–"}</b><span>متوسط الدقة</span></div></div>
+    ${tbl}
+    ${hardHtml}
+    <span class="muted" style="font-size:12.5px">الترتيب بالنقاط: كل إجابة صحيحة ١٠ نقاط، وكل مرحلة مختومة ٥٠. الأخضر: لعب خلال آخر أسبوع. الأسئلة الأكثر خطأً هي التي لم يصحّحها الطلاب بعد.</span>
+  </div>`;
+}
+
 /* ---- the card on the student page ---- */
 const G_STAR = fill => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.6L12 17.6l-5.9 3.1 1.2-6.6L2.5 9.5l6.6-.9z" fill="${fill}" stroke="#B9851A" stroke-width="1" stroke-linejoin="round"/></svg>`;
 /* وقت إضافة المسابقة من رقمها (c + الوقت بنظام 36)، والمسابقة الأولى قديمة */
@@ -3320,11 +3360,12 @@ function tabGame(){
     ${qList || `<div class="demo">لا توجد أسئلة بعد، ولن تظهر المسابقة للطلاب حتى تُضاف أسئلتها.</div>`}
     <div class="row" style="justify-content:space-between"><button class="add-btn" data-ga="q-add">${I.plus} سؤال جديد</button>${!G.qs.length?`<button class="btn sm ghost" data-ga="q-reset">استخدام أسئلة «${G_FIRST}»</button>`:""}</div>
   </div>`;
-  const V = gUI.view === "madmar" ? "madmar" : g.id, P = ["res","qs","set"].includes(gUI.pane) ? gUI.pane : "res";
+  const V = gUI.view === "madmar" || gUI.view === "ghiras" ? gUI.view : g.id, P = ["res","qs","set"].includes(gUI.pane) ? gUI.pane : "res";
   const top = `<div class="card gt-card"><div class="sec-h" style="margin:0"><h2>العب وتعلّم</h2><small>اختر اللعبة</small></div>
-    <div class="gt-comps"><button class="${V==="madmar"?"on":""}" data-ga="g-view" data-v="madmar">مضمار الأصالة<small>نقاط الطلاب</small></button>${LST.map(c => `<button class="${V!=="madmar"&&c.id===g.id?"on":""}" data-ga="c-sel" data-cid="${c.id}">${esc(String(c.name||"").trim()||"مسابقة بلا اسم")}<small>${toArN((c.qs||[]).length)} سؤال${c.on===false?" · متوقفة":""}</small></button>`).join("")}</div>
+    <div class="gt-comps"><button class="${V==="ghiras"?"on":""}" data-ga="g-view" data-v="ghiras">غراس السيرة<small>تقدّم الطلاب</small></button><button class="${V==="madmar"?"on":""}" data-ga="g-view" data-v="madmar">مضمار الأصالة<small>نقاط الطلاب</small></button>${LST.map(c => `<button class="${V!=="madmar"&&V!=="ghiras"&&c.id===g.id?"on":""}" data-ga="c-sel" data-cid="${c.id}">${esc(String(c.name||"").trim()||"مسابقة بلا اسم")}<small>${toArN((c.qs||[]).length)} سؤال${c.on===false?" · متوقفة":""}</small></button>`).join("")}</div>
     <div><button class="add-btn" data-ga="c-add">${I.plus} إضافة مسابقة جديدة</button></div></div>`;
   if(V === "madmar") return top + mdTeacherCard();
+  if(V === "ghiras") return top + ghTeacherCard();
   const sub = `<div class="seg gt-pane">${[["res","النتائج"],["qs","الأسئلة"],["set","الإعدادات"]].map(([k,l])=>`<button class="${P===k?"on":""}" data-ga="g-pane" data-v="${k}">${l}</button>`).join("")}</div>`;
   return top + sub + (P === "res" ? CR : P === "qs" ? CQ : CS);
 }
@@ -3403,7 +3444,7 @@ document.addEventListener("click", e => {
   if(a === "md-retry"){ const s = stu(sid); if(s){ gLoad(mdKey(normPhone(s.phone), sid), true); render(); } return; }
   if(a === "retry"){ const s = stu(sid); if(s){ gLoad(gKey(normPhone(s.phone), sid, gcfg(cid)), true); render(); } return; }
   if(!teacher) return;
-  if(a === "g-view"){ gUI.view = "madmar"; render(); return; }
+  if(a === "g-view"){ gUI.view = b.dataset.v === "ghiras" ? "ghiras" : "madmar"; render(); return; }
   if(a === "g-pane"){ gUI.pane = b.dataset.v; render(); return; }
   if(a === "md-view"){ gUI.mdView = b.dataset.v === "all" ? "all" : "wk"; render(); return; }
   if(a === "c-sel"){ gUI.view = cid; const st = gState(); S.game = st; st.sel = cid; gUI.open = null; gUI.bulk = false; gUI.bulkErr = []; gUI.confirmNew = false; save(); render(); return; }
