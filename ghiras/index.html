@@ -586,7 +586,7 @@ function fence(x,y,front){var a=TW/2*.8,b=TH/2*.8,T=[x,y-b],R=[x+a,y],B=[x,y+b],
     P.forEach(function(p){g.append(SV('line',{x1:p[0],y1:p[1],x2:p[0],y2:p[1]-10.5,stroke:'#8a5a2b','stroke-width':3.4,'stroke-linecap':'round'}))})});return g}
 function hit(x,y,top){return SV('g',{},SV('polygon',{points:pts(dia(x,y)),fill:'rgba(0,0,0,0)'}),SV('rect',{x:x-TW*.3,y:y-(top||40),width:TW*.6,height:(top||40),fill:'rgba(0,0,0,0)'}))}
 function act(a){return{'data-act':a}}
-function rcPlot(i){return[2+Math.floor(i/4),i%4]}
+function rcPlot(i){return[2+Math.floor(i/4),1+i%4]}
 function fly(r,c,text){var p=cxy(r,c),fx=$('#fx');if(!fx)return;var t=SV('text',{x:p.x,y:p.y-30,'text-anchor':'middle','font-size':14,fill:'#fff6b0',stroke:'#5b3a1e','stroke-width':3,'paint-order':'stroke',class:'svt fl'});t.textContent=text;fx.append(t);setTimeout(function(){t.remove()},1200)}
 var BG=null;
 var HOUR_OVERRIDE=null;
@@ -654,7 +654,7 @@ function farmScene(){
   FAC_ROW.forEach(function(k,i){slots.push({r:1,c:i,t:'fac',k:k})});
   slots.push({r:1,c:4,t:'well'});
   for(var i=0;i<12;i++){var rc=rcPlot(i);slots.push({r:rc[0],c:rc[1],t:'plot',i:i})}
-  for(var j=0;j<3;j++)slots.push({r:2+j,c:4,t:'palm',i:j});
+  for(var j=0;j<3;j++)slots.push({r:2+j,c:0,t:'palm',i:j});
   slots.sort(function(a,b){return (a.r+a.c)-(b.r+b.c)||a.r-b.r});
   slots.forEach(function(sl){var p=cxy(sl.r,sl.c);dyn.append(SV('polygon',{points:pts(dia(p.x,p.y,1.0)),fill:sl.c%2?'rgba(255,255,255,.07)':'rgba(40,90,30,.05)',stroke:'rgba(255,255,255,.22)','stroke-width':1}))});
   slots.forEach(function(sl){
@@ -695,8 +695,8 @@ function farmScene(){
     }
     else if(sl.t==='palm'){
       if(sl.i<S.palms.length){g.setAttribute('data-act','palm:'+sl.i);var pn=prodCount(S.palms[sl.i],PALM);
-        g.append(shadow(x,y+4,22,8),SV('g',{class:'an a-palm',style:'animation-delay:'+(-sl.i*1.1)+'s'},UU('palm',x-30,y+6-62,60,62)));
-        if(pn)ovl('palm:'+sl.i,bubble(x+16,y-60,'date',pn));g.append(hit(x,y,58))}
+        g.append(shadow(x,y+4,22,8),SV('g',{class:'an a-palm',style:'animation-delay:'+(-sl.i*1.1)+'s;pointer-events:none'},UU('palm',x-30,y+6-62,60,62)));
+        if(pn)ovl('palm:'+sl.i,bubble(x+16,y-60,'date',pn));g.append(hit(x,y,24))}
       else if(sl.i===S.palms.length){g.setAttribute('data-act','buy:palm');g.append(SV('polygon',{points:pts(dia(x,y,.9)),fill:'rgba(255,255,255,.18)',stroke:'#fff','stroke-width':2,'stroke-dasharray':'5 4'}),hit(x,y,6));ovl('buy:palm',sign(x,y+4,'palm',L<PALM.lv?'م'+PALM.lv:palmPrice(),L<PALM.lv))}
     }
     else if(sl.t==='well'){
@@ -766,7 +766,7 @@ $('#harvAll').addEventListener('click',function(){var n=0,now=Date.now();
   Object.keys(S.facs).forEach(function(k){var o=S.facs[k];if(o.job&&o.job.t1<=now){S.inv[o.job.out]=(S.inv[o.job.out]||0)+1;o.job=null;n++}});
   if(n){S.harvests+=n;addXp(n);sCoin();toast('حصدت '+n+' من المحصول')}else toast('لا يوجد شيء جاهز بعد');save();renderFarm()});
 function collectProd(kind,k){var o,cfg,g;if(kind==='pen'){o=S.pens[k];cfg=PENS[k];g=cfg.prod}else{o=S.palms[k];cfg=PALM;g='date'}
-  var c=prodCount(o,cfg);if(!c){toast('لم يجهز بعد، حاول بعد قليل');return}fly(kind==='pen'?0:2+k,kind==='pen'?PEN_ROW.indexOf(k):4,'+'+c+' '+GOODS[g].n);S.inv[g]=(S.inv[g]||0)+c;o.since=Date.now();S.harvests+=c;addXp(c);sCoin();save();renderFarm()}
+  var c=prodCount(o,cfg);if(!c){toast('لم يجهز بعد، حاول بعد قليل');return}fly(kind==='pen'?0:2+k,kind==='pen'?PEN_ROW.indexOf(k):0,'+'+c+' '+GOODS[g].n);S.inv[g]=(S.inv[g]||0)+c;o.since=Date.now();S.harvests+=c;addXp(c);sCoin();save();renderFarm()}
 function facSheet(k){
   var cfg=FACS[k],o=S.facs[k],now=Date.now(),sh;
   if(o.job&&o.job.t1<=now){var out=o.job.out;S.inv[out]=(S.inv[out]||0)+1;o.job=null;addXp(6);sCoin();toast('جاهز: '+GOODS[out].n);save();renderFarm();return}
@@ -992,7 +992,7 @@ var UPS={
 var DECOS={
  flowers:{n:'أحواض زهور',cost:3,x:318,y:272,w:46},
  lantern:{n:'فانوس الطريق',cost:5,x:150,y:318,w:36},
- tent:{n:'خيمة عربية',cost:8,x:96,y:138,w:54},
+ tent:{n:'خيمة عربية',cost:8,x:74,y:112,w:50},
  majlis:{n:'مجلس الضيوف',cost:10,x:364,y:268,w:50},
  fountain:{n:'نافورة',cost:12,x:84,y:280,w:58},
  mill:{n:'طاحونة هواء',cost:15,x:34,y:156,w:54}};
